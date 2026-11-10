@@ -38,9 +38,11 @@ class ContestApiController extends Controller
     public function getContest (Request $request) {
         $user = $request->user();
         $teamId = $user->current_team_id;
+        // 404 when no contest takes submissions today; dam-fe then shows "no contest".
         $contest = Contest::where('team_id', $teamId)
-            ->whereDate('end_date', '>', now())
+            ->submissionOpen()
             ->orderBy('start_date')
+            ->orderBy('id')
             ->firstOrFail();
         return response()->json($contest);
     }

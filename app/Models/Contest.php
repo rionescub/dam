@@ -41,6 +41,30 @@ class Contest extends Model
     }
 
     /**
+     * Participants can submit works from the start of the start day until the
+     * end of the end day, whatever time of day the two dates are stored with.
+     */
+    public function isSubmissionOpen(?CarbonInterface $at = null): bool
+    {
+        $at ??= now();
+
+        return $this->start_date !== null
+            && $this->end_date !== null
+            && $at->gte($this->start_date->copy()->startOfDay())
+            && $at->lte($this->end_date->copy()->endOfDay());
+    }
+
+    /**
+     * Contests whose submission window (see isSubmissionOpen) includes now.
+     */
+    public function scopeSubmissionOpen(Builder $query): Builder
+    {
+        return $query
+            ->where('start_date', '<=', now()->endOfDay())
+            ->where('end_date', '>=', now()->startOfDay());
+    }
+
+    /**
      * Judges can score from the start of the jury day until the end of the
      * ceremony day, whatever time of day the two dates are stored with.
      */

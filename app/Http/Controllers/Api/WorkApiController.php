@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Mail\WorkConfirmationMail;
-use Carbon\Carbon;
 use App\Models\Team;
 use App\Models\Work;
 use App\Models\Contest;
@@ -158,9 +157,7 @@ class WorkApiController extends Controller
         $user = Auth::user();
         $contest = Contest::findOrFail($request->contest_id);
 
-        // Check if the current date is within the submission period
-        $currentDate = Carbon::now();
-        if ($currentDate->lt($contest->start_date->startOfDay()) || $currentDate->gt($contest->end_date->endOfDay())) {
+        if (! $contest->isSubmissionOpen()) {
             return response()->json(['message' => 'Submissions are only allowed between the contest start and end dates.'], 403);
         }
 
