@@ -1,17 +1,20 @@
 @php
-    $teamToLang = [
-        1 => 'ro',
-        2 => 'hu',
-        3 => 'sl',
-        4 => 'au',
-        5 => 'ua',
-        6 => 'z',
-        7 => 'rs',
-        8 => 'sk',
+    // The diploma's language follows its contest's team (by link, not by id,
+    // and not the viewer's team). Teams without their own texts get English.
+    $linkToLang = [
+        'ro' => 'ro',
+        'hu' => 'hu',
+        'sl' => 'sl',
+        'si' => 'sl',
+        'at' => 'au',
+        'au' => 'au',
+        'de' => 'au',
     ];
 
-    $currentTeamId = optional(auth()->user())->current_team_id ?? 1;
-    $lang = $teamToLang[$currentTeamId] ?? 'ro';
+    $contestId = data_get($diploma, 'contest_id') ?? data_get($diploma, 'contest.id');
+    $contestTeamId = \App\Models\Contest::withoutGlobalScopes()->whereKey($contestId)->value('team_id');
+    $teamLink = \App\Models\Team::whereKey($contestTeamId)->value('link');
+    $lang = $linkToLang[$teamLink] ?? 'z';
 
     $strings = [
         'ro' => [
@@ -90,6 +93,11 @@
             'work_name' => 'Work Title',
         ],
     ];
+
+    // Never fail on a language without texts
+    if (! isset($strings[$lang])) {
+        $lang = 'z';
+    }
 @endphp
 
 @if ($lang === 'ro')
@@ -336,7 +344,7 @@
 
         <div class="signature-section">
 
-            @if ($currentTeamId == 1)
+            @if ($teamLink === 'ro')
                 <img  class="mx-auto" alt="Signature">
                 <div class="signature"></div>
             @endif
