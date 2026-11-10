@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Work;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -80,7 +81,7 @@ class ScoringRolesTest extends TestCase
         ];
     }
 
-    /** @dataProvider judgeViewRoles */
+    #[DataProvider('judgeViewRoles')]
     public function test_judges_and_admins_see_only_the_works_being_judged(string $role): void
     {
         $this->actingAs($this->user($role))
@@ -117,7 +118,7 @@ class ScoringRolesTest extends TestCase
             ->assertCreated();
     }
 
-    /** @dataProvider nonScoringRoles */
+    #[DataProvider('nonScoringRoles')]
     public function test_other_roles_cannot_score(string $role): void
     {
         $user = $this->user($role);
@@ -138,7 +139,7 @@ class ScoringRolesTest extends TestCase
         $this->assertDatabaseCount('scores', 0);
     }
 
-    /** @dataProvider nonScoringRoles */
+    #[DataProvider('nonScoringRoles')]
     public function test_other_roles_cannot_update_a_score(string $role): void
     {
         $user = $this->user($role);
