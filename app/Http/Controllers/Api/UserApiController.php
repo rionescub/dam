@@ -275,7 +275,10 @@ class UserApiController extends Controller
         $token = Password::createToken($user);
 
         // Create the reset URL
-        $resetUrl = rtrim($request->header('origin') ?? $request->header('referer') ?? config('app.url'), '/') . "/{$team_slug}/reset-password?token={$token}&email={$user->email}";
+        // Always the real front end: taking Origin/Referer from the request let anyone
+        // have a valid reset token emailed in a link to their own site.
+        $resetUrl = rtrim(config('app.frontend_url'), '/')."/{$team_slug}/reset-password?"
+            .http_build_query(['token' => $token, 'email' => $user->email], '', '&', PHP_QUERY_RFC3986);
 
         // Send the reset email
         Mail::to($user->email)->send(new PasswordResetMail($user, $resetUrl));
