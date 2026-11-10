@@ -17,6 +17,14 @@ class Blog extends Model
     ];
 
 
+    protected static function booted(): void
+    {
+        // A blog belongs to the team it was written for (the API lists them by team)
+        static::creating(function (Blog $blog) {
+            $blog->team_id ??= auth()->user()?->current_team_id;
+        });
+    }
+
     // Relationships
     public function user()
     {

@@ -32,9 +32,7 @@ class BlogApiController extends Controller
 
         // Fetch blogs associated with the team
         $blogs = Blog::with('user')
-            ->whereHas('user', function ($query) use ($team) {
-                $query->where('team_id', $team->id);
-            })
+            ->where('team_id', $team->id)
             ->paginate($perPage);
 
         return response()->json($blogs);
@@ -60,11 +58,8 @@ class BlogApiController extends Controller
 
         // Find the blog post within the team
         $blog = Blog::with('user')
+            ->where('team_id', $team->id)
             ->findOrFail($id);
-
-        if ($blog->user->team_id !== $team->id) {
-            return response()->json(['error' => 'Blog post not found'], 404);
-        }
 
         return response()->json($blog);
     }

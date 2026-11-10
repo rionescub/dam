@@ -41,14 +41,8 @@ class Blog extends Resource
     {
         $user = $request->user();
 
-        // If the user is not an admin, filter by the contests they have access to
-        if (!$user->is_admin()) {
-            $query->whereHas('contest', function ($contestQuery) use ($user) {
-                $contestQuery->where('team_id', $user->current_team_id);
-            });
-        }
-
-        return $query;
+        // Each country's admins and organizers see their own team's blogs
+        return $user->is_super_admin() ? $query : $query->where('team_id', $user->current_team_id);
     }
 
     /**
@@ -58,14 +52,8 @@ class Blog extends Resource
     {
         $user = $request->user();
 
-        // If the user is not an admin, filter by the contests they have access to
-        if (!$user->is_admin()) {
-            $query->whereHas('contest', function ($contestQuery) use ($user) {
-                $contestQuery->where('team_id', $user->current_team_id);
-            });
-        }
-
-        return $query;
+        // Each country's admins and organizers see their own team's blogs
+        return $user->is_super_admin() ? $query : $query->where('team_id', $user->current_team_id);
     }
 
     /**
