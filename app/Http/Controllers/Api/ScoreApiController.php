@@ -112,10 +112,12 @@ class ScoreApiController extends Controller
 
         $allowed = ['creativity_score', 'link_score', 'aesthetic_score'];
         if ($attribute && in_array($attribute, $allowed)) {
-            if (!$score->exists) {
-                $score->creativity_score = 1;
-                $score->link_score = 1;
-                $score->aesthetic_score = 1;
+            // 0 means "not scored yet" (judges score 1-10), so the criteria
+            // the judge hasn't clicked show as empty.
+            if (! $score->exists) {
+                $score->creativity_score = 0;
+                $score->link_score = 0;
+                $score->aesthetic_score = 0;
             }
             $score->$attribute = $val;
         }
