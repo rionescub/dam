@@ -2,6 +2,8 @@
 
 namespace App\Nova;
 
+use App\Nova\Filters\ContestYearFilter;
+use App\Nova\Filters\ContestFilter;
 use App\Nova\Resource;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
@@ -170,7 +172,10 @@ class Score extends Resource
      */
     public function filters(NovaRequest $request)
     {
-        return [];
+        return [
+            new ContestYearFilter(throughWork: true),
+            new ContestFilter(throughWork: true),
+        ];
     }
 
     /**

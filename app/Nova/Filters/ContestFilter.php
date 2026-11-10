@@ -30,6 +30,17 @@ class ContestFilter extends Filter
             $query->where('team_id', $user->current_team_id);
         }
 
-        return $query->get()->mapWithKeys(fn($c) => [$c->name => $c->id])->toArray();
+        // Same-named contests of different years must stay separate options
+        return $query->get()->mapWithKeys(fn ($c) => [self::label($c) => $c->id])->toArray();
+    }
+
+    /** The contest's name, with its year added when the name doesn't say it. */
+    public static function label(Contest $contest): string
+    {
+        $year = $contest->start_date?->year;
+
+        return $year && ! str_contains($contest->name, (string) $year)
+            ? "{$contest->name} ({$year})"
+            : $contest->name;
     }
 }

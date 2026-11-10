@@ -2,6 +2,7 @@
 
 namespace App\Nova;
 
+use App\Nova\Filters\ContestYearFilter;
 use App\Models\WorkDetails as WorkDetailsModel;
 use App\Nova\Filters\ContestFilter;
 use Illuminate\Database\Eloquent\Builder;
@@ -141,6 +142,7 @@ class WorkDetails extends Resource
     public function filters(NovaRequest $request)
     {
         return [
+            new ContestYearFilter(throughWork: true),
             new ContestFilter(throughWork: true),
         ];
     }

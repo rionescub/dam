@@ -2,6 +2,8 @@
 
 namespace App\Nova;
 
+use App\Nova\Filters\ContestYearFilter;
+use App\Nova\Filters\ContestFilter;
 use Laravel\Nova\Fields\ID;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\Text;
@@ -127,7 +129,10 @@ class Diploma extends Resource
      */
     public function filters(NovaRequest $request)
     {
-        return [];
+        return [
+            new ContestYearFilter(),
+            new ContestFilter(),
+        ];
     }
 
     /**
