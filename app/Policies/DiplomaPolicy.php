@@ -2,12 +2,15 @@
 
 namespace App\Policies;
 
+use App\Policies\Concerns\ChecksTeam;
 use App\Models\Diploma;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class DiplomaPolicy
 {
+    use ChecksTeam;
+
     /**
      * Determine whether the user can view any models.
      */
@@ -21,7 +24,8 @@ class DiplomaPolicy
      */
     public function view(User $user, Diploma $diploma): bool
     {
-        return $user->is_organizer() || $user->is_admin() || $user->is_super_admin();
+        return ($user->is_organizer() || $user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $diploma);
     }
 
     /**
@@ -37,7 +41,8 @@ class DiplomaPolicy
      */
     public function update(User $user, Diploma $diploma): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $diploma);
     }
 
     /**
@@ -45,7 +50,8 @@ class DiplomaPolicy
      */
     public function delete(User $user, Diploma $diploma): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $diploma);
     }
 
     /**
@@ -53,7 +59,8 @@ class DiplomaPolicy
      */
     public function restore(User $user, Diploma $diploma): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $diploma);
     }
 
     /**
@@ -61,6 +68,7 @@ class DiplomaPolicy
      */
     public function forceDelete(User $user, Diploma $diploma): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $diploma);
     }
 }

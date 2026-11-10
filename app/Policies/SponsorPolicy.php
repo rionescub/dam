@@ -2,12 +2,15 @@
 
 namespace App\Policies;
 
+use App\Policies\Concerns\ChecksTeam;
 use App\Models\User;
 use App\Models\Sponsor;
 use Illuminate\Auth\Access\Response;
 
 class SponsorPolicy
 {
+    use ChecksTeam;
+
     /**
      * Determine whether the user can view any models.
      */
@@ -21,7 +24,8 @@ class SponsorPolicy
      */
     public function view(User $user, Sponsor $sponsor): bool
     {
-        return $user->is_organizer() || $user->is_admin() || $user->is_super_admin();
+        return ($user->is_organizer() || $user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $sponsor);
     }
 
     /**
@@ -37,7 +41,8 @@ class SponsorPolicy
      */
     public function update(User $user, Sponsor $sponsor): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $sponsor);
     }
 
     /**
@@ -45,7 +50,8 @@ class SponsorPolicy
      */
     public function delete(User $user, Sponsor $Sponsor): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $Sponsor);
     }
 
     /**
@@ -53,7 +59,8 @@ class SponsorPolicy
      */
     public function restore(User $user, Sponsor $Sponsor): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $Sponsor);
     }
 
     /**
@@ -61,6 +68,7 @@ class SponsorPolicy
      */
     public function forceDelete(User $user, Sponsor $Sponsor): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $Sponsor);
     }
 }

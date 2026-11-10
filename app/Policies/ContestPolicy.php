@@ -2,12 +2,15 @@
 
 namespace App\Policies;
 
+use App\Policies\Concerns\ChecksTeam;
 use App\Models\Contest;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class ContestPolicy
 {
+    use ChecksTeam;
+
     /**
      * Determine whether the user can view any models.
      */
@@ -21,7 +24,8 @@ class ContestPolicy
      */
     public function view(User $user, Contest $contest): bool
     {
-        return $user->is_organizer() || $user->is_admin() || $user->is_super_admin();
+        return ($user->is_organizer() || $user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $contest);
     }
 
     /**
@@ -37,7 +41,8 @@ class ContestPolicy
      */
     public function update(User $user, Contest $contest): bool
     {
-        return $user->is_organizer() || $user->is_admin() || $user->is_super_admin();
+        return ($user->is_organizer() || $user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $contest);
     }
 
     /**
@@ -45,7 +50,8 @@ class ContestPolicy
      */
     public function delete(User $user, Contest $contest): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $contest);
     }
 
     /**
@@ -53,7 +59,8 @@ class ContestPolicy
      */
     public function restore(User $user, Contest $contest): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $contest);
     }
 
     /**
@@ -61,6 +68,7 @@ class ContestPolicy
      */
     public function forceDelete(User $user, Contest $contest): bool
     {
-        return $user->is_admin() || $user->is_super_admin();
+        return ($user->is_admin() || $user->is_super_admin())
+            && $this->inTeam($user, $contest);
     }
 }
