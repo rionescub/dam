@@ -165,6 +165,39 @@ class SendWinnersToInternationalContestTest extends TestCase
         $this->assertCount(0, $this->clonesOf($fromThird));
     }
 
+    public function test_team_option_only_sends_that_teams_contests(): void
+    {
+        $hungarian = Contest::factory()->create([
+            'team_id' => Team::factory()->create(['link' => 'hu'])->id,
+            'start_date' => now()->startOfYear(),
+            'ceremony_date' => now()->subDay(),
+        ]);
+
+        $romanianWinner = $this->work(1);
+        $hungarianWinner = $this->work(1, contest: $hungarian);
+
+        $this->artisan('app:send-to-international-contest', ['--team' => 'hu'])->assertSuccessful();
+
+        $this->assertCount(0, $this->clonesOf($romanianWinner));
+        $this->assertCount(1, $this->clonesOf($hungarianWinner));
+    }
+
+    public function test_team_option_warns_about_a_contest_of_another_team(): void
+    {
+        $this->work(1);
+
+        $this->artisan('app:send-to-international-contest', ['--team' => 'en', '--contest' => [$this->national->id]])
+            ->expectsOutput("Contest {$this->national->id} skipped: not a contest of team 'en'.")
+            ->assertSuccessful();
+    }
+
+    public function test_an_unknown_team_fails(): void
+    {
+        $this->artisan('app:send-to-international-contest', ['--team' => 'xx'])
+            ->expectsOutput("Team 'xx' not found.")
+            ->assertFailed();
+    }
+
     public function test_contest_option_warns_about_a_contest_that_cannot_be_sent(): void
     {
         $this->artisan('app:send-to-international-contest', ['--contest' => [$this->international->id]])

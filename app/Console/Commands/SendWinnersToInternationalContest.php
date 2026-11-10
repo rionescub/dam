@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\InternationalContestSender;
+use App\Models\Team;
 use Illuminate\Console\Command;
 
 class SendWinnersToInternationalContest extends Command
@@ -13,7 +14,8 @@ class SendWinnersToInternationalContest extends Command
      * @var string
      */
     protected $signature = 'app:send-to-international-contest
-                            {--contest=* : Only send these contest IDs (repeat for several, e.g. --contest=18 --contest=24)}';
+                            {--contest=* : Only send these contest IDs (repeat for several, e.g. --contest=18 --contest=24)}
+                            {--team= : Only send contests of this team (its link, e.g. ro)}';
 
     /**
      * The console command description.
@@ -43,8 +45,30 @@ class SendWinnersToInternationalContest extends Command
 
         $this->info('Target EN contest ID: ' . $targetContest->id);
 
+        $team = null;
+
+        if (($link = $this->option('team')) !== null) {
+            $team = Team::where('link', $link)->first();
+
+            if (! $team) {
+                $this->error("Team '{$link}' not found.");
+
+                return Command::FAILURE;
+            }
+        }
+
         $contestIds = $this->option('contest');
         $sourceContests = $sender->finishedContests($contestIds);
+
+        if ($team) {
+            foreach ($sourceContests->where('team_id', '!=', $team->id) as $other) {
+                if ($contestIds !== []) {
+                    $this->warn("Contest {$other->id} skipped: not a contest of team '{$team->link}'.");
+                }
+            }
+
+            $sourceContests = $sourceContests->where('team_id', $team->id)->values();
+        }
 
         foreach (array_diff($contestIds, $sourceContests->pluck('id')->map(fn ($id) => (string) $id)->all()) as $missingId) {
             $this->warn("Contest {$missingId} skipped: not a finished non-EN contest of this year.");
