@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Mail;
 
 class ContactApiController extends Controller
 {
+    /** Minutes in which an identical message from the same address isn't stored again. */
+    public const REPEAT_WINDOW_MINUTES = 10;
+
     public function store(Request $request)
     {
         $user = $request->user();
@@ -43,7 +46,21 @@ class ContactApiController extends Controller
         }
 
         $team = Team::where('link', $validated['team'])->first();
-        // Store the contact associated with the user's team
+
+        // The same message again within minutes is a repeated click (one visitor
+        // sent 11 identical messages in 3 seconds): answer as if sent, once.
+        $alreadySent = Contact::withoutGlobalScopes()
+            ->where('team_id', $team->id)
+            ->where('email', $validated['email'])
+            ->where('subject', $validated['subject'])
+            ->where('comments', $validated['comments'])
+            ->where('created_at', '>=', now()->subMinutes(self::REPEAT_WINDOW_MINUTES))
+            ->exists();
+
+        if ($alreadySent) {
+            return response()->json(['message' => 'Contact saved and email sent.'], 201);
+        }
+
         $contact = Contact::create(array_merge($validated, [
             'team_id' => $team->id,
         ]));
@@ -57,7 +74,13 @@ class ContactApiController extends Controller
             $recipients = [config('mail.admin_email')];
         }
 
-        Mail::to($recipients)->send(new ContactMail($contact));
+        // The message is saved: a mail failure must not tell the visitor it wasn't
+        // (they would send it again). It is in Nova under Contacts either way.
+        try {
+            Mail::to($recipients)->send(new ContactMail($contact));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return response()->json(['message' => 'Contact saved and email sent.'], 201);
     }

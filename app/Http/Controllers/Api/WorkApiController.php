@@ -199,7 +199,13 @@ class WorkApiController extends Controller
 
         $workDetails->save();
 
-        Mail::to($user->email)->send(new WorkConfirmationMail($user));
+        // The work is saved: a mail failure must not report the submission as
+        // failed (participants then submit again).
+        try {
+            Mail::to($user->email)->send(new WorkConfirmationMail($user));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return response()->json(['message' => 'Artwork submitted successfully', 'work' => $work], 201);
     }

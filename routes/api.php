@@ -22,7 +22,7 @@ Route::middleware(['api', ImpersonationIsReadOnly::class])->group(function () {
     Route::post('/logout', [UserApiController::class, 'logout'])->middleware('auth:sanctum');
     Route::get('/user', [UserApiController::class, 'user'])->middleware('auth:sanctum');
     Route::post('/register', [UserApiController::class, 'register']);
-    Route::post('/contact', [ContactApiController::class, 'store']);
+    Route::post('/contact', [ContactApiController::class, 'store'])->middleware('throttle:5,1');
     Route::get('/gallery', [GalleryApiController::class, 'index']);
     Route::post('/verify-email', [UserApiController::class, 'verifyEmail']);
     Route::get('/works-front', [WorkApiController::class, 'getFrontWorks']);
