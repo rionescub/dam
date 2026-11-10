@@ -2,13 +2,20 @@
 
 namespace Database\Seeders;
 
+use App\Models\Blog;
 use App\Models\Contest;
+use App\Models\Diploma;
+use App\Models\Gallery;
+use App\Models\Score;
+use App\Models\Sponsor;
 use App\Models\Team;
+use App\Models\Testimonials;
 use App\Models\User;
 use App\Models\Work;
 use App\Models\WorkDetails;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Data for dam-fe's end-to-end tests (npm run e2e), never seeded by default:
@@ -55,6 +62,96 @@ class E2eSeeder extends Seeder
         ]);
 
         $judging->users()->attach($judge);
+
+        $this->user('admin@e2e.test', 'admin', $team, 'Ada', 'Admin');
+        $this->user('superadmin@e2e.test', 'superadmin', $team, 'Sue', 'Super');
+
+        $this->finishedContest($team, $organizer, $participant);
+        $this->publicContent($team, $organizer);
+    }
+
+    /** Last year's contest: ranked works, a diploma, works shown on the results page. */
+    protected function finishedContest(Team $team, User $organizer, User $participant): void
+    {
+        $finished = $this->contest($team, $organizer, 'E2E last year', [
+            'start_date' => today()->subYear(), 'end_date' => today()->subYear()->addDays(30),
+            'jury_date' => today()->subYear()->addDays(35), 'ceremony_date' => today()->subYear()->addDays(45),
+        ]);
+
+        $images = $this->images();
+        $works = [];
+
+        foreach (['Danube delta' => 1, 'Old bridge' => 2, 'Fishermen' => 3] as $name => $rank) {
+            $work = new Work;
+            $work->forceFill([
+                'name' => $name,
+                'description' => "{$name}, painted for last year's contest.",
+                'file_path' => $images[$rank - 1] ?? null,
+                'video_url' => isset($images[$rank - 1]) ? null : 'https://www.youtube.com/watch?v=e2e'.$rank,
+                'contest_id' => $finished->id,
+                'user_id' => $participant->id,
+                'rank' => $rank,
+                'total_score' => 30 - $rank * 3,
+                'view_on_front' => $rank <= 2,
+            ])->save();
+
+            WorkDetails::create([
+                'work_id' => $work->id, 'full_name' => 'Ana Maria Pop', 'city' => 'Galati', 'school' => 'School 1',
+                'mentor' => 'Ion Ionescu', 'type' => 'photo', 'age_group' => '12-18', 'year' => '7',
+            ]);
+
+            $works[$rank] = $work;
+
+            // Scored and finalized by the judge, so results can be recalculated
+            $score = Score::create([
+                'work_id' => $work->id,
+                'user_id' => User::where('email', 'judge@e2e.test')->value('id'),
+                'creativity_score' => 10 - $rank,
+                'link_score' => 9 - $rank,
+                'aesthetic_score' => 8 - $rank,
+            ]);
+            $score->forceFill(['is_finalized' => true])->saveQuietly();
+        }
+
+        Diploma::create([
+            'user_id' => $participant->id, 'contest_id' => $finished->id,
+            'work_id' => $works[1]->id, 'description' => $finished->description,
+        ]);
+    }
+
+    protected function publicContent(Team $team, User $organizer): void
+    {
+        $images = $this->images();
+
+        $blog = new Blog(['title' => 'Winners announced', 'content' => '<p>The winners of last year\'s Danube Art Master are online.</p>', 'image' => $images[0] ?? 'blog/none.jpg', 'user_id' => $organizer->id]);
+        $blog->team_id = $team->id;
+        $blog->save();
+
+        Gallery::create(['title' => 'Gallery winner', 'image' => $images[1] ?? 'gallery/none.jpg', 'contestant' => 'Ion Pop', 'year' => today()->subYear()->year, 'team_id' => $team->id]);
+
+        $sponsor = new Sponsor(['name' => 'Danube Fund', 'image' => $images[2] ?? 'sponsors/none.png', 'url' => 'https://example.org', 'type' => 'sponsor']);
+        $sponsor->team_id = $team->id;
+        $sponsor->saveQuietly();
+
+        $testimonial = new Testimonials(['name' => 'Maria', 'location' => 'Galati', 'rating' => 5, 'text' => 'A wonderful contest for our pupils.']);
+        $testimonial->team_id = $team->id;
+        $testimonial->save();
+    }
+
+    /**
+     * Images already on the public disk (not writable by the E2E server), so the
+     * pages have something to show; works fall back to videos where there are none.
+     *
+     * @return array<int, string>
+     */
+    protected function images(): array
+    {
+        return collect(Storage::disk('public')->files())
+            ->filter(fn ($file) => preg_match('/\.(jpe?g|png|webp)$/i', $file))
+            ->sort()
+            ->take(3)
+            ->values()
+            ->all();
     }
 
     protected function user(string $email, string $role, Team $team, string $first, string $last): User
