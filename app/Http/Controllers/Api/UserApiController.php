@@ -127,7 +127,6 @@ class UserApiController extends Controller
             'last_name' => 'sometimes|string|max:255',
             'email' => 'sometimes|string|email|max:255|unique:users,email,' . $user->id,
             'password' => 'sometimes|string|min:8|confirmed',
-            'current_team_id' => 'sometimes|exists:teams,id',
         ]);
 
         if ($validator->fails()) {
@@ -135,7 +134,8 @@ class UserApiController extends Controller
         }
 
         // Update the user fields
-        $user->update($request->only(['first_name', 'last_name', 'email', 'current_team_id']));
+        // Never the team: roles are global and the team scopes follow current_team_id
+        $user->update($request->only(['first_name', 'last_name', 'email']));
 
         // Check if password needs to be updated
         if ($request->filled('password')) {
