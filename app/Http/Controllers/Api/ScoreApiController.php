@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Work;
 use App\Models\Score;
 use App\Models\Contest;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 
@@ -104,27 +105,55 @@ class ScoreApiController extends Controller
             return response()->json(['message' => 'Judging is only allowed from the jury date (inclusive) until the ceremony date (inclusive).'], 403);
         }
 
-        $score = Score::firstOrNew(['work_id' => $work->id, 'user_id' => $user->id]);
-
-        if ($score->exists && $score->is_finalized) {
-            return response()->json(['message' => 'Score has already been finalized and cannot be changed.'], 403);
-        }
-
         $allowed = ['creativity_score', 'link_score', 'aesthetic_score'];
-        if ($attribute && in_array($attribute, $allowed)) {
-            // 0 means "not scored yet" (judges score 1-10), so the criteria
-            // the judge hasn't clicked show as empty.
-            if (! $score->exists) {
-                $score->creativity_score = 0;
-                $score->link_score = 0;
-                $score->aesthetic_score = 0;
-            }
-            $score->$attribute = $val;
-        }
 
-        $score->save();
+        // Two quick clicks can both find no score and both insert one. The
+        // unique index on (work_id, user_id) rejects the second insert, which
+        // then retries on the row the first one created.
+        for ($attempt = 1; ; $attempt++) {
+            $score = $this->judgeScore($work, $user);
+
+            if ($score->exists && $score->is_finalized) {
+                return response()->json(['message' => 'Score has already been finalized and cannot be changed.'], 403);
+            }
+
+            if ($attribute && in_array($attribute, $allowed)) {
+                $score->$attribute = $val;
+            }
+
+            try {
+                $score->save();
+                break;
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= 2) {
+                    throw $e;
+                }
+            }
+        }
 
         return response()->json(['message' => 'Score created/updated successfully', 'score' => $score], 201);
+    }
+
+    /**
+     * The judge's score for a work, or a new one with no criteria scored yet.
+     * A score an admin soft-deleted comes back as a fresh one, since the
+     * unique index allows only one row per judge and work.
+     */
+    protected function judgeScore(Work $work, $user): Score
+    {
+        $score = Score::withTrashed()->firstOrNew(['work_id' => $work->id, 'user_id' => $user->id]);
+
+        if (! $score->exists || $score->trashed()) {
+            // 0 means "not scored yet" (judges score 1-10), so the criteria
+            // the judge hasn't clicked show as empty.
+            $score->creativity_score = 0;
+            $score->link_score = 0;
+            $score->aesthetic_score = 0;
+            $score->is_finalized = false;
+            $score->deleted_at = null;
+        }
+
+        return $score;
     }
 
     /**
