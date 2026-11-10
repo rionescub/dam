@@ -68,6 +68,9 @@ class E2eSeeder extends Seeder
 
         $this->finishedContest($team, $organizer, $participant);
         $this->publicContent($team, $organizer);
+
+        // Page texts and images, as a team sets them in Nova
+        (new DemoTeamSeeder)->pageContent($team);
     }
 
     /** Last year's contest: ranked works, a diploma, works shown on the results page. */
