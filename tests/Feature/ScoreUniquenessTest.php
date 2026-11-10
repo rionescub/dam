@@ -11,12 +11,11 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
  * A judge has at most one score per work: the database enforces it, quick
- * double clicks end up in one row, and scores:dedupe cleans up old duplicates.
+ * double clicks end up in one row (scores:dedupe: see DedupeScoresTest).
  */
 class ScoreUniquenessTest extends TestCase
 {
@@ -120,36 +119,5 @@ class ScoreUniquenessTest extends TestCase
             'link_score' => 4,
             'total_score' => 10,
         ]);
-    }
-
-    public function test_dedupe_lists_duplicates_and_deletes_only_with_force(): void
-    {
-        Schema::table('scores', fn ($table) => $table->dropUnique(['work_id', 'user_id']));
-
-        $open = $this->scoreRow(['updated_at' => now()]);
-        $finalized = $this->scoreRow(['updated_at' => now()->subDay()]);
-        $finalized->forceFill(['is_finalized' => true])->saveQuietly();
-        $deleted = $this->scoreRow();
-        $deleted->delete();
-
-        $this->artisan('scores:dedupe')
-            ->expectsOutputToContain('2 extra score row(s) found')
-            ->assertSuccessful();
-
-        $this->assertDatabaseCount('scores', 3);
-
-        $this->artisan('scores:dedupe --force')->assertSuccessful();
-
-        $this->assertDatabaseCount('scores', 1);
-        $this->assertDatabaseHas('scores', ['id' => $finalized->id]);
-    }
-
-    public function test_dedupe_reports_when_there_is_nothing_to_do(): void
-    {
-        $this->scoreRow();
-
-        $this->artisan('scores:dedupe')
-            ->expectsOutput('No duplicate scores.')
-            ->assertSuccessful();
     }
 }

@@ -41,7 +41,8 @@ class ContestFactory extends Factory
             'end_date' => $endDate,
             'jury_date' => $juryDate,
             'ceremony_date' => $ceremonyDate,
-            'type' => implode(',', $this->faker->randomElements(['video', 'photo', 'craft'], rand(1, 3))),
+            // contests.type is a JSON column (MySQL rejects a plain "video,photo")
+            'type' => json_encode($this->faker->randomElements(['video', 'photo', 'craft'], rand(1, 3))),
             'phase' => $this->faker->randomElement(['local', 'phase2', 'phase3']),
             'parent_contest_id' => null,
             'rules' => $this->faker->paragraph(),
