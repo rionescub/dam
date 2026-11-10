@@ -27,11 +27,7 @@ class WorkApiController extends Controller
 
         $perPage = $request->get('per_page', 100);
 
-        if ($user->role === 'admin') {
-
-            $works = Work::with('details')
-                ->paginate($perPage);
-        } elseif ($user->role === 'judge') {
+        if ($user->seesJudgeView()) {
 
             $contests = Contest::where('team_id', $user->current_team_id)
                 ->judgingOpen()

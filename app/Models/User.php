@@ -107,6 +107,22 @@ class User extends Authenticatable
         return $this->role == 'admin' || $this->role == 'superadmin';
     }
 
+    /**
+     * Only judges can score works.
+     */
+    public function canScore(): bool
+    {
+        return $this->role === 'judge';
+    }
+
+    /**
+     * Admins see exactly what judges see on the rate page, without scoring.
+     */
+    public function seesJudgeView(): bool
+    {
+        return $this->role === 'judge' || $this->is_admin();
+    }
+
     public function is_organizer()
     {
         return $this->role == 'organizer' || $this->role == 'admin' || $this->role == 'superadmin';

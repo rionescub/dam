@@ -20,7 +20,7 @@ class ScoreApiController extends Controller
         $user = $request->user();
         $teamId = $user->current_team_id;
 
-        if ($user->role === 'judge') {
+        if ($user->seesJudgeView()) {
             $contest = Contest::where('team_id', $teamId)
                 ->judgingOpen()
                 ->first();
@@ -81,8 +81,8 @@ class ScoreApiController extends Controller
     {
         $user = $request->user();
 
-        if (! in_array($user->role, ['judge', 'admin'])) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if (! $user->canScore()) {
+            return response()->json(['message' => 'Only judges can score works.'], 403);
         }
 
         $request->validate([
@@ -155,8 +155,8 @@ class ScoreApiController extends Controller
             ->where('work_id', $work->id)
             ->firstOrFail();
 
-        if (! in_array($user->role, ['judge', 'admin'])) {
-            return response()->json(['message' => 'Role not permitted to rate'], 403);
+        if (! $user->canScore()) {
+            return response()->json(['message' => 'Only judges can score works.'], 403);
         }
 
         if ($score->is_finalized) {
@@ -189,8 +189,8 @@ class ScoreApiController extends Controller
             $q->where('team_id', $user->current_team_id);
         })->findOrFail($id);
 
-        if (! in_array($user->role, ['admin', 'judge'])) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if (! $user->canScore()) {
+            return response()->json(['message' => 'Only judges can score works.'], 403);
         }
 
         if (! $work->contest->isJudgingOpen()) {
