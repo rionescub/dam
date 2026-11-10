@@ -196,13 +196,17 @@ class ScoreApiController extends Controller
             return response()->json(['message' => 'Finalization is only allowed between the jury date and ceremony date.'], 403);
         }
 
-        $score = Score::firstOrNew([
-            'work_id' => $work->id,
-            'user_id' => $user->id,
-        ]);
+        $score = Score::where('work_id', $work->id)
+            ->where('user_id', $user->id)
+            ->first();
 
-        if ($score->is_finalized) {
+        if ($score?->is_finalized) {
             return response()->json(['message' => 'Score has already been finalized.'], 200);
+        }
+
+        // Never lock a score in before all three criteria have been given (1-10).
+        if (! $score || ! $score->creativity_score || ! $score->link_score || ! $score->aesthetic_score) {
+            return response()->json(['message' => 'Score all three criteria before finalizing.'], 422);
         }
 
         $score->is_finalized = true;

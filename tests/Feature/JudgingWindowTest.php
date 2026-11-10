@@ -52,13 +52,15 @@ class JudgingWindowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.id', $this->work->id);
 
-        $this->actingAs($this->judge)
-            ->postJson('/api/scores', [
-                'work_id' => $this->work->id,
-                'attribute' => 'creativity_score',
-                'score' => 7,
-            ])
-            ->assertCreated();
+        foreach (['creativity_score', 'link_score', 'aesthetic_score'] as $attribute) {
+            $this->actingAs($this->judge)
+                ->postJson('/api/scores', [
+                    'work_id' => $this->work->id,
+                    'attribute' => $attribute,
+                    'score' => 7,
+                ])
+                ->assertCreated();
+        }
 
         $this->actingAs($this->judge)
             ->putJson("/api/scores/{$this->work->id}/finalize")
