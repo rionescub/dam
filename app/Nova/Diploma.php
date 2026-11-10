@@ -155,7 +155,8 @@ class Diploma extends Resource
     public function actions(NovaRequest $request)
     {
         return [
-            (new GenerateDiplomaPDF())->showInline(),
+            // One at a time: Nova can only start one download
+            (new GenerateDiplomaPDF())->showInline()->sole(),
         ];
     }
 }

@@ -59,7 +59,7 @@ class DiplomaApiController extends Controller
         Storage::disk('public')->put($fileName, $pdf->output());
 
         // Download the file using the local path for API response
-        $localFilePath = storage_path("app/public/{$fileName}");
+        $localFilePath = Storage::disk('public')->path($fileName);
 
         // Return download response with headers for API
         return response()->download($localFilePath, "diploma_{$diploma->id}_" . str_replace(' ', '_', $diploma->work->contest->name) . "_" . str_replace(' ', '_', $diploma->work->details->full_name) . ".pdf")
