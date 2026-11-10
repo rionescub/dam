@@ -64,6 +64,19 @@ class Contest extends Model
             ->where('ceremony_date', '>=', now()->startOfDay());
     }
 
+    /**
+     * The team's contest that judges work on now. If judging windows overlap,
+     * the one with the latest jury date wins, so every endpoint picks the same.
+     */
+    public static function currentlyJudged(int $teamId): ?self
+    {
+        return static::where('team_id', $teamId)
+            ->judgingOpen()
+            ->orderByDesc('jury_date')
+            ->orderByDesc('id')
+            ->first();
+    }
+
     public function team()
     {
         return $this->belongsTo(Team::class);

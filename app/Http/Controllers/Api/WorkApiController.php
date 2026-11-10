@@ -29,13 +29,11 @@ class WorkApiController extends Controller
 
         if ($user->seesJudgeView()) {
 
-            $contests = Contest::where('team_id', $user->current_team_id)
-                ->judgingOpen()
-                ->firstOrFail();
+            $contest = Contest::currentlyJudged($user->current_team_id);
 
+            abort_if($contest === null, 404);
 
-
-            $works = Work::where('contest_id', $contests->id)
+            $works = Work::where('contest_id', $contest->id)
                 ->with('details')
                 ->with(['scores' => function ($query) use ($user) {
                     $query->where('user_id', $user->id);

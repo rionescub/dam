@@ -28,9 +28,7 @@ class ScoreApiController extends Controller
         $teamId = $user->current_team_id;
 
         if ($user->seesJudgeView()) {
-            $contest = Contest::where('team_id', $teamId)
-                ->judgingOpen()
-                ->first();
+            $contest = Contest::currentlyJudged($teamId);
 
             $works = $contest
                 ? Work::where('contest_id', $contest->id)->pluck('id')
