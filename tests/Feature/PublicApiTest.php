@@ -91,6 +91,12 @@ class PublicApiTest extends TestCase
         $this->getJson('/api/testimonials?link=ro')->assertOk()->assertJsonCount(1)->assertJsonPath('0.name', 'Person ro');
     }
 
+    public function test_sponsors_and_testimonials_of_an_unknown_team_are_not_found(): void
+    {
+        $this->getJson('/api/sponsors?link=xx')->assertNotFound();
+        $this->getJson('/api/testimonials?link=xx')->assertNotFound();
+    }
+
     public function test_the_contact_form_is_saved_and_mailed_to_the_teams_addresses(): void
     {
         Mail::fake();

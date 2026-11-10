@@ -20,6 +20,10 @@ class TestimonialsApiController extends Controller
         // Fetch only the relevant fields: name, logo, url
         //$locale = $request->server('HTTPS_LOCALE') ?: 'ro';
         $team = Team::where('link', $request->link)->first();
+
+        if (! $team) {
+            return response()->json(['error' => 'Team not found'], 404);
+        }
         $testimonials = Testimonials::where('team_id', $team->id)->get();
 
         return response()->json($testimonials);

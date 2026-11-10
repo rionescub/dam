@@ -21,6 +21,10 @@ class SponsorsApiController extends Controller
         //$locale = $request->server('HTTPS_LOCALE') ?: 'ro';
 
         $team = Team::where('link', $request->link)->first();
+
+        if (! $team) {
+            return response()->json(['error' => 'Team not found'], 404);
+        }
         $sponsors = Sponsor::where('team_id', $team->id)->select('id', 'name', 'image', 'url', 'type')->get();
 
         return response()->json($sponsors);
