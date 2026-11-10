@@ -8,6 +8,7 @@ use App\Nova\Filters\ContestYearFilter;
 use App\Nova\Filters\SentFromContestFilter;
 use App\Scopes\CurrentTeam;
 use App\Scopes\WorkVisibleToTeam;
+use App\Nova\Actions\DownloadWorksZip;
 use App\Nova\Filters\WorkDetailsFilter;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Nova\Actions\ExportAsCsv;
@@ -229,6 +230,36 @@ class Work extends Resource
     }
 
     /**
+     * One row of the works export: Export to CSV, and works.csv in the ZIP download.
+     */
+    public static function exportRow($model): array
+    {
+        return [
+            'id' => $model->getKey(),
+            'title' => $model->name ?? '',
+            'name' => $model->details?->full_name ?? $model->user?->name ?? '',
+            'file_path' => $model->file_path ? asset('storage/' . $model->file_path) : ($model->video_url ?? ''),
+            'description' => $model->description ?? '',
+            'rank' => $model->rank ?? '',
+            'total_score' => $model->total_score ?? '',
+            'contest_name' => $model->contest?->name ?? '',
+            'user_name' => $model->user?->name ?? '',
+            'type' => $model->details?->type ?? '',
+            'age_group' => $model->details?->age_group ?? '',
+            'year' => $model->details?->year ?? '',
+            'country' => $model->details?->country ?? '',
+            'county' => $model->details?->county ?? '',
+            'city' => $model->details?->city ?? '',
+            'work_details_contact' => implode("\n", array_filter([
+                'Teacher name: ' . ($model->details?->mentor ?? '') . "\n",
+                'Email: ' . ($model->user->email ?? '') . "\n",
+                'Phone: ' . ($model->details?->phone ?? '') . "\n",
+                'School: ' . ($model->details?->school ?? '') . "\n",
+            ])),
+        ];
+    }
+
+    /**
      * Get the actions available for the resource.
      *
      * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
@@ -247,33 +278,8 @@ class Work extends Resource
 
                     return $query;
                 })
-                ->withFormat(
-                    function ($model) {
-                        return [
-                            'id' => $model->getKey(),
-                            'title' => $model->name ?? '',
-                            'name' => $model->details?->full_name ?? $model->user?->name ?? '',
-                            'file_path' => $model->file_path ? asset('storage/' . $model->file_path) : ($model->video_url ?? ''),
-                            'description' => $model->description ?? '',
-                            'rank' => $model->rank ?? '',
-                            'total_score' => $model->total_score ?? '',
-                            'contest_name' => $model->contest?->name ?? '',
-                            'user_name' => $model->user?->name ?? '',
-                            'type' => $model->details?->type ?? '',
-                            'age_group' => $model->details?->age_group ?? '',
-                            'year' => $model->details?->year ?? '',
-                            'country' => $model->details?->country ?? '',
-                            'county' => $model->details?->county ?? '',
-                            'city' => $model->details?->city ?? '',
-                            'work_details_contact' => implode("\n", array_filter([
-                                'Teacher name: ' . ($model->details?->mentor ?? '') . "\n",
-                                'Email: ' . ($model->user->email ?? '') . "\n",
-                                'Phone: ' . ($model->details?->phone ?? '') . "\n",
-                                'School: ' . ($model->details?->school ?? '') . "\n",
-                            ])),
-                        ];
-                    }
-                ),
+                ->withFormat(fn ($model) => self::exportRow($model)),
+            DownloadWorksZip::make()->canSee(fn (NovaRequest $request) => $request->user()->is_organizer()),
         ];
     }
 
