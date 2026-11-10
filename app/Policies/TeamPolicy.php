@@ -2,9 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\Team;
-use Illuminate\Auth\Access\Response;
+use App\Models\User;
 
 class TeamPolicy
 {

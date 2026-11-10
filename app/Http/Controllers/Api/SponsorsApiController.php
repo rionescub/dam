@@ -2,23 +2,23 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\Team;
-use App\Models\Contest;
-use App\Models\Sponsor;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Models\Sponsor;
+use App\Models\Team;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class SponsorsApiController extends Controller
 {
     /**
      * Get a list of sponsors.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
         // Fetch only the relevant fields: name, logo, url
-        //$locale = $request->server('HTTPS_LOCALE') ?: 'ro';
+        // $locale = $request->server('HTTPS_LOCALE') ?: 'ro';
 
         $team = Team::where('link', $request->link)->first();
 

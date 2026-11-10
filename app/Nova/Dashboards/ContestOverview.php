@@ -2,11 +2,11 @@
 
 namespace App\Nova\Dashboards;
 
-use Laravel\Nova\Dashboard;
-use App\Nova\Metrics\RunningContests;
 use App\Nova\Metrics\NewContests;
 use App\Nova\Metrics\NewUsers;
 use App\Nova\Metrics\NewWorks;
+use App\Nova\Metrics\RunningContests;
+use Laravel\Nova\Dashboard;
 
 class ContestOverview extends Dashboard
 {
@@ -18,10 +18,10 @@ class ContestOverview extends Dashboard
     public function cards()
     {
         return [
-            new RunningContests(), // Number of contests currently running
-            new NewContests(),     // Number of new contests
-            new NewUsers(),        // Number of new users
-            new NewWorks(),        // Number of new works
+            new RunningContests, // Number of contests currently running
+            new NewContests,     // Number of new contests
+            new NewUsers,        // Number of new users
+            new NewWorks,        // Number of new works
         ];
     }
 

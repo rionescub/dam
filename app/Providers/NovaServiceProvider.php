@@ -3,32 +3,30 @@
 namespace App\Providers;
 
 use App\Nova\Blog;
-use App\Nova\Team;
-use App\Nova\User;
-use App\Nova\Work;
-use App\Nova\Score;
 use App\Nova\Contact;
 use App\Nova\Contest;
+use App\Nova\Dashboards\ContestOverview;
 use App\Nova\Diploma;
 use App\Nova\Gallery;
+use App\Nova\Score;
 use App\Nova\Sponsor;
-use Laravel\Nova\Nova;
+use App\Nova\Team;
+use App\Nova\Testimonial;
+use App\Nova\User;
+use App\Nova\Work;
 use App\Nova\WorkDetails;
+use App\Repositories\TeamSettingsRepository;
 use Illuminate\Http\Request;
-use Laravel\Nova\Fields\File;
-use Laravel\Nova\Fields\Text;
-use Laravel\Nova\Fields\Image;
-use Laravel\Nova\Fields\Textarea;
-use NormanHuth\NovaMenu\MenuItem;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Nova\Events\ServingNova;
+use Laravel\Nova\Fields\File;
+use Laravel\Nova\Nova;
+use Laravel\Nova\NovaApplicationServiceProvider;
+use NormanHuth\NovaMenu\MenuItem;
 use NormanHuth\NovaMenu\MenuSection;
 use Outl1ne\NovaSettings\NovaSettings;
-use App\Nova\Dashboards\ContestOverview;
-use App\Nova\Testimonial;
-use App\Repositories\TeamSettingsRepository;
-use Laravel\Nova\NovaApplicationServiceProvider;
-use Laravel\Nova\Events\ServingNova;
 
 class NovaServiceProvider extends NovaApplicationServiceProvider
 {
@@ -50,7 +48,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
         });
 
         Nova::footer(function ($request) {
-            return '<p class="text-center my-3">Copyright &copy; 2024 - ' . date('Y') . ' Danube Art Master</p>';
+            return '<p class="text-center my-3">Copyright &copy; 2024 - '.date('Y').' Danube Art Master</p>';
         });
 
         Nova::logo(function () {
@@ -132,12 +130,12 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
         Nova::userMenu(function (Request $request, $menu) {
             $user = $request->user();
 
-            if (!$user || !$user->is_super_admin()) {
+            if (! $user || ! $user->is_super_admin()) {
                 return $menu;
             }
 
             $items = \App\Models\Team::orderBy('name')->get()->map(function (\App\Models\Team $team) use ($user) {
-                $name = ($team->id === $user->current_team_id ? '✓ ' : '— ') . $team->name;
+                $name = ($team->id === $user->current_team_id ? '✓ ' : '— ').$team->name;
 
                 return \Laravel\Nova\Menu\MenuItem::externalLink($name, route('admin.switch-team', $team));
             });
@@ -185,7 +183,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     protected function dashboards()
     {
         return [
-            new ContestOverview(),
+            new ContestOverview,
         ];
     }
 
@@ -197,7 +195,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     public function tools()
     {
         return [
-            new \Outl1ne\NovaSettings\NovaSettings,
+            new NovaSettings,
         ];
     }
 
@@ -208,17 +206,16 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
      */
     public function register_settings()
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return;
         }
 
         $user = Auth::user();
         $teamId = $user->current_team_id;
 
-        if (!$teamId) {
+        if (! $teamId) {
             return;
         }
-
 
         $fields = [
             'Homepage' => $this->loadFieldsFrom(app_path('Nova/Settings/Homepage.php'), new TeamSettingsRepository($teamId, 'homepage')),
@@ -233,8 +230,6 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
             'Emails' => $this->loadFieldsFrom(app_path('Nova/Settings/Emails.php'), new TeamSettingsRepository($teamId, 'emails')),
         ];
 
-
-
         foreach ($fields as $section => $sectionFields) {
             NovaSettings::addSettingsFields(
                 $sectionFields,
@@ -246,10 +241,6 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
 
     /**
      * Load fields from a given file and bind the repository.
-     *
-     * @param string $path
-     * @param TeamSettingsRepository $teamSettingsRepo
-     * @return array
      */
     protected function loadFieldsFrom(string $path, TeamSettingsRepository $teamSettingsRepo): array
     {
@@ -265,7 +256,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
                 if ($field instanceof File) {
                     // File::fillAttribute ignores fillUsing; must use store() callback instead
                     $field->store(function ($request, $model, $attribute, $requestAttribute) use ($field, $teamSettingsRepo) {
-                        if (!$request->hasFile($requestAttribute)) {
+                        if (! $request->hasFile($requestAttribute)) {
                             return true;
                         }
                         $path = $request->file($requestAttribute)->store(
@@ -282,7 +273,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
 
                     $field->delete(function ($request, $model, $disk, $path) use ($field, $teamSettingsRepo) {
                         if ($path) {
-                            \Illuminate\Support\Facades\Storage::disk($disk ?: $field->getStorageDisk())->delete($path);
+                            Storage::disk($disk ?: $field->getStorageDisk())->delete($path);
                         }
                         $teamSettingsRepo->setSetting($field->attribute, null);
 
@@ -294,6 +285,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
                     });
                 }
             }
+
             return $fields;
         }
 

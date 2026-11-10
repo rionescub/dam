@@ -178,7 +178,6 @@ return [
          *
          * @var string
          */
-
         'default_font' => 'DejaVu Sans',
 
         /**

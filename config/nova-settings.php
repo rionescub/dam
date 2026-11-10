@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\TeamSetting;
+
 return [
 
     /**
@@ -24,7 +26,7 @@ return [
      * always constrains queries to the current team.
      */
     'models' => [
-        'settings' => \App\Models\TeamSetting::class,
+        'settings' => TeamSetting::class,
     ],
 
     /**

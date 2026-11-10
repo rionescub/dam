@@ -16,7 +16,6 @@ class ContestEnded extends Mailable
     /**
      * Create a new message instance.
      *
-     * @param Contest $contest
      * @return void
      */
     public function __construct(Contest $contest)

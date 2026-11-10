@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Models\Work;
 use App\Nova\Work as NovaWork;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
@@ -31,7 +32,7 @@ class WorksZipExporter
     /**
      * Build the ZIP for $works and return its file name (in directory()).
      *
-     * @param  Collection<int, \App\Models\Work>  $works
+     * @param  Collection<int, Work>  $works
      */
     public function build(Collection $works, User $user): string
     {

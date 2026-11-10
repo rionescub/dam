@@ -1,11 +1,10 @@
 <?php
 
+use App\Helpers\TeamSettingsHelper;
 use Laravel\Nova\Fields\File;
+use Laravel\Nova\Fields\Image;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Trix;
-use Laravel\Nova\Fields\Image;
-use Laravel\Nova\Fields\Textarea;
-use App\Helpers\TeamSettingsHelper;
 
 return array_map(function ($setting) {
     return TeamSettingsHelper::makeSetting(...$setting);

@@ -4,8 +4,8 @@ namespace App\Nova\Filters;
 
 use App\Models\Contest;
 use App\Models\Work;
-use App\Scopes\WorkVisibleToTeam;
 use App\Scopes\CurrentTeam;
+use App\Scopes\WorkVisibleToTeam;
 use Laravel\Nova\Filters\Filter;
 use Laravel\Nova\Http\Requests\NovaRequest;
 

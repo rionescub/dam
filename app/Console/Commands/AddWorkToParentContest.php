@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\Contest;
 use App\Models\Work;
+use Illuminate\Console\Command;
 
 class AddWorkToParentContest extends Command
 {

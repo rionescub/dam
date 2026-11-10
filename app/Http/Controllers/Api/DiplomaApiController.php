@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\Diploma;
-use App\Models\WorkDetails;
-use Illuminate\Http\Request;
-use Barryvdh\DomPDF\Facade\Pdf;
 use App\Http\Controllers\Controller;
+use App\Models\Diploma;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class DiplomaApiController extends Controller
@@ -16,7 +17,7 @@ class DiplomaApiController extends Controller
     /**
      * View all diplomas of the authenticated user within their team.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
@@ -24,6 +25,7 @@ class DiplomaApiController extends Controller
 
         $diplomas = Diploma::where('user_id', $user->id)->with('user', 'work', 'work.contest', 'work.details')
             ->get();
+
         return response()->json($diplomas);
     }
 
@@ -31,7 +33,7 @@ class DiplomaApiController extends Controller
      * Download a specific diploma as a PDF, ensuring it belongs to the user's team.
      *
      * @param  int  $id
-     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse|\Illuminate\Http\JsonResponse
+     * @return BinaryFileResponse|JsonResponse
      */
     public function download(Request $request, $id)
     {
@@ -55,14 +57,14 @@ class DiplomaApiController extends Controller
             ->setOption('encoding', 'UTF-8');
 
         // Store PDF in the public disk
-        $fileName = 'diplomas/diploma_' . $diploma->id . "_" . str_replace(' ', '_', $diploma->work->contest->name) . '_' . str_replace(' ', '_', $diploma->work->details->full_name) . '.pdf';
+        $fileName = 'diplomas/diploma_'.$diploma->id.'_'.str_replace(' ', '_', $diploma->work->contest->name).'_'.str_replace(' ', '_', $diploma->work->details->full_name).'.pdf';
         Storage::disk('public')->put($fileName, $pdf->output());
 
         // Download the file using the local path for API response
         $localFilePath = Storage::disk('public')->path($fileName);
 
         // Return download response with headers for API
-        return response()->download($localFilePath, "diploma_{$diploma->id}_" . str_replace(' ', '_', $diploma->work->contest->name) . "_" . str_replace(' ', '_', $diploma->work->details->full_name) . ".pdf")
+        return response()->download($localFilePath, "diploma_{$diploma->id}_".str_replace(' ', '_', $diploma->work->contest->name).'_'.str_replace(' ', '_', $diploma->work->details->full_name).'.pdf')
             ->deleteFileAfterSend(true);
     }
 }

@@ -2,10 +2,9 @@
 
 namespace App\Policies;
 
-use App\Policies\Concerns\ChecksTeam;
-use App\Models\User;
 use App\Models\Sponsor;
-use Illuminate\Auth\Access\Response;
+use App\Models\User;
+use App\Policies\Concerns\ChecksTeam;
 
 class SponsorPolicy
 {

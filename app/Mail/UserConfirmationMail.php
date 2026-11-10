@@ -2,18 +2,17 @@
 
 namespace App\Mail;
 
+use App\Repositories\TeamSettingsRepository;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use App\Repositories\TeamSettingsRepository;
 
 class UserConfirmationMail extends Mailable
 {
     use Queueable, SerializesModels;
 
     public $user;
+
     public $verificationUrl;
 
     public function __construct($user, $verificationUrl)
@@ -34,8 +33,8 @@ class UserConfirmationMail extends Mailable
                 $customHtml
             );
 
-            if (!str_contains($html, $this->verificationUrl)) {
-                $html .= '<p><a href="' . $this->verificationUrl . '">' . $this->verificationUrl . '</a></p>';
+            if (! str_contains($html, $this->verificationUrl)) {
+                $html .= '<p><a href="'.$this->verificationUrl.'">'.$this->verificationUrl.'</a></p>';
             }
 
             return $this->html($html)->subject('Confirm Your Email Address');

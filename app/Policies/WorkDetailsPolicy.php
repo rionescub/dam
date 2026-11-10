@@ -2,9 +2,9 @@
 
 namespace App\Policies;
 
-use App\Models\WorkDetails;
 use App\Models\User;
 use App\Models\Work;
+use App\Models\WorkDetails;
 use App\Policies\Concerns\ChecksTeam;
 
 /**

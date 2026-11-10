@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Models\Blog;
 use App\Models\Team;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
 
 class BlogApiController extends Controller
 {
     /**
      * Display a listing of blogs based on the team's locale.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
@@ -23,7 +23,7 @@ class BlogApiController extends Controller
         // Find the team associated with the locale
         $team = Team::where('link', $locale)->first();
 
-        if (!$team) {
+        if (! $team) {
             return response()->json(['error' => 'Team not found'], 404);
         }
 
@@ -42,7 +42,7 @@ class BlogApiController extends Controller
      * Display the specified blog post.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function show(Request $request, $id)
     {
@@ -52,7 +52,7 @@ class BlogApiController extends Controller
         // Find the team associated with the locale
         $team = Team::where('link', $locale)->first();
 
-        if (!$team) {
+        if (! $team) {
             return response()->json(['error' => 'Team not found'], 404);
         }
 
@@ -67,7 +67,7 @@ class BlogApiController extends Controller
     /**
      * Store a newly created blog post.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function store(Request $request)
     {
@@ -80,7 +80,7 @@ class BlogApiController extends Controller
         ]);
 
         // Create the blog post
-        $blog = new Blog();
+        $blog = new Blog;
         $blog->user_id = $user->id;
         $blog->team_id = $user->current_team_id; // Ensure user has current_team_id
         $blog->title = $request->title;
@@ -94,6 +94,6 @@ class BlogApiController extends Controller
      * Update the specified blog post.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
 }

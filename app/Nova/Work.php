@@ -2,14 +2,14 @@
 
 namespace App\Nova;
 
-use App\Nova\Resource;
+use App\Nova\Actions\DownloadWorksZip;
 use App\Nova\Filters\ContestFilter;
 use App\Nova\Filters\ContestYearFilter;
 use App\Nova\Filters\SentFromContestFilter;
+use App\Nova\Filters\WorkDetailsFilter;
 use App\Scopes\CurrentTeam;
 use App\Scopes\WorkVisibleToTeam;
-use App\Nova\Actions\DownloadWorksZip;
-use App\Nova\Filters\WorkDetailsFilter;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Nova\Actions\ExportAsCsv;
 use Laravel\Nova\Fields\BelongsTo;
@@ -18,8 +18,8 @@ use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Image;
 use Laravel\Nova\Fields\Number;
-use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Http\Requests\NovaRequest;
 
 class Work extends Resource
@@ -29,7 +29,6 @@ class Work extends Resource
      *
      * @var class-string<\App\Models\Work>
      */
-
     public static function indexQuery(NovaRequest $request, $query)
     {
         // The international copies' contest belongs to the EN team: load it anyway for its name
@@ -57,7 +56,6 @@ class Work extends Resource
 
         return $user->is_super_admin() ? $query : WorkVisibleToTeam::constrain($query, $user);
     }
-
 
     public static $model = \App\Models\Work::class;
 
@@ -111,26 +109,26 @@ class Work extends Resource
                 ->nullable(),
 
             Text::make('Artwork Image', function () {
-                if (!$this->file_path || !Storage::disk('public')->exists($this->file_path)) {
+                if (! $this->file_path || ! Storage::disk('public')->exists($this->file_path)) {
                     return '—';
                 }
 
                 $url = Storage::disk('public')->url($this->file_path);
 
-                return '<img src="' . e($url) . '" alt="Artwork" style="width:50px;height:50px;object-fit:cover;border-radius:6px;">';
+                return '<img src="'.e($url).'" alt="Artwork" style="width:50px;height:50px;object-fit:cover;border-radius:6px;">';
             })->asHtml()->onlyOnIndex(),
 
             Image::make('Artwork Image', 'file_path')
                 ->disk('public')
                 ->thumbnail(function ($value, $disk) {
-                    if (!$value || !Storage::disk($disk)->exists($value)) {
+                    if (! $value || ! Storage::disk($disk)->exists($value)) {
                         return null;
                     }
 
                     return Storage::disk($disk)->url($value);
                 })
                 ->preview(function ($value, $disk) {
-                    if (!$value || !Storage::disk($disk)->exists($value)) {
+                    if (! $value || ! Storage::disk($disk)->exists($value)) {
                         return null;
                     }
 
@@ -183,7 +181,7 @@ class Work extends Resource
                     ? $this->sourceWork->contest
                     : $this->sourceWork->contest()->withoutGlobalScope(CurrentTeam::class)->first();
 
-                return ($contest->name ?? 'Unknown contest') . ' (work #' . $this->sourceWork->id . ')';
+                return ($contest->name ?? 'Unknown contest').' (work #'.$this->sourceWork->id.')';
             })->exceptOnForms(),
 
             HasMany::make('Scores'),
@@ -193,7 +191,6 @@ class Work extends Resource
     /**
      * Get the cards available for the request.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function cards(NovaRequest $request)
@@ -204,24 +201,22 @@ class Work extends Resource
     /**
      * Get the filters available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function filters(NovaRequest $request)
     {
         return [
-            new ContestYearFilter(),
-            new ContestFilter(),
+            new ContestYearFilter,
+            new ContestFilter,
             new WorkDetailsFilter('type', 'Category'),
             new WorkDetailsFilter('age_group', 'Age Group'),
-            new SentFromContestFilter(),
+            new SentFromContestFilter,
         ];
     }
 
     /**
      * Get the lenses available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function lenses(NovaRequest $request)
@@ -238,7 +233,7 @@ class Work extends Resource
             'id' => $model->getKey(),
             'title' => $model->name ?? '',
             'name' => $model->details?->full_name ?? $model->user?->name ?? '',
-            'file_path' => $model->file_path ? asset('storage/' . $model->file_path) : ($model->video_url ?? ''),
+            'file_path' => $model->file_path ? asset('storage/'.$model->file_path) : ($model->video_url ?? ''),
             'description' => $model->description ?? '',
             'rank' => $model->rank ?? '',
             'total_score' => $model->total_score ?? '',
@@ -251,10 +246,10 @@ class Work extends Resource
             'county' => $model->details?->county ?? '',
             'city' => $model->details?->city ?? '',
             'work_details_contact' => implode("\n", array_filter([
-                'Teacher name: ' . ($model->details?->mentor ?? '') . "\n",
-                'Email: ' . ($model->user->email ?? '') . "\n",
-                'Phone: ' . ($model->details?->phone ?? '') . "\n",
-                'School: ' . ($model->details?->school ?? '') . "\n",
+                'Teacher name: '.($model->details?->mentor ?? '')."\n",
+                'Email: '.($model->user->email ?? '')."\n",
+                'Phone: '.($model->details?->phone ?? '')."\n",
+                'School: '.($model->details?->school ?? '')."\n",
             ])),
         ];
     }
@@ -262,7 +257,6 @@ class Work extends Resource
     /**
      * Get the actions available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function actions(NovaRequest $request)
@@ -272,7 +266,7 @@ class Work extends Resource
                 ->withQuery(function ($query) {
                     $query->with(['user', 'contest', 'details']);
 
-                    if (in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, class_uses_recursive($query->getModel()))) {
+                    if (in_array(SoftDeletes::class, class_uses_recursive($query->getModel()))) {
                         $query->withoutTrashed();
                     }
 
@@ -282,5 +276,4 @@ class Work extends Resource
             DownloadWorksZip::make()->canSee(fn (NovaRequest $request) => $request->user()->is_organizer()),
         ];
     }
-
 }

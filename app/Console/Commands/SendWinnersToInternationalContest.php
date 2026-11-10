@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Services\InternationalContestSender;
 use App\Models\Team;
+use App\Services\InternationalContestSender;
 use Illuminate\Console\Command;
 
 class SendWinnersToInternationalContest extends Command
@@ -43,7 +43,7 @@ class SendWinnersToInternationalContest extends Command
             return Command::FAILURE;
         }
 
-        $this->info('Target EN contest ID: ' . $targetContest->id);
+        $this->info('Target EN contest ID: '.$targetContest->id);
 
         $team = null;
 
@@ -84,10 +84,11 @@ class SendWinnersToInternationalContest extends Command
         $totalSkipped = 0;
 
         foreach ($sourceContests as $contest) {
-            $this->info('Processing contest ID: ' . $contest->id);
+            $this->info('Processing contest ID: '.$contest->id);
 
             if (! $sender->isRanked($contest)) {
-                $this->warn('  Skipped: results not calculated yet. Run contest:update-results --contest=' . $contest->id . ' first.');
+                $this->warn('  Skipped: results not calculated yet. Run contest:update-results --contest='.$contest->id.' first.');
+
                 continue;
             }
 
@@ -95,6 +96,7 @@ class SendWinnersToInternationalContest extends Command
 
             if ($winnerCount === 0) {
                 $this->info('  No rank 1 works found for this contest.');
+
                 continue;
             }
 
@@ -116,10 +118,10 @@ class SendWinnersToInternationalContest extends Command
             $totalCloned += $clones->count();
             $totalSkipped += $skipped;
 
-            $this->info('  Cloned ' . $clones->count() . ' category winners from this contest' . ($skipped ? ", {$skipped} already in the EN contest." : '.'));
+            $this->info('  Cloned '.$clones->count().' category winners from this contest'.($skipped ? ", {$skipped} already in the EN contest." : '.'));
         }
 
-        $this->info('Cloning finished. Total cloned works: ' . $totalCloned . ', already cloned: ' . $totalSkipped . '.');
+        $this->info('Cloning finished. Total cloned works: '.$totalCloned.', already cloned: '.$totalSkipped.'.');
 
         return Command::SUCCESS;
     }

@@ -2,9 +2,9 @@
 
 namespace App\Nova;
 
-use App\Nova\Filters\ContestYearFilter;
 use App\Models\WorkDetails as WorkDetailsModel;
 use App\Nova\Filters\ContestFilter;
+use App\Nova\Filters\ContestYearFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\ID;
@@ -16,7 +16,7 @@ use Laravel\Nova\Resource;
 class WorkDetails extends Resource
 {
     /**
-     * @var class-string<\App\Models\WorkDetails>
+     * @var class-string<WorkDetailsModel>
      */
     public static $model = WorkDetailsModel::class;
 
@@ -78,7 +78,7 @@ class WorkDetails extends Resource
                 ->sortable()
                 ->rules('required', 'max:191'),
 
-            Text::make('User Email', fn() => $this->work?->user?->email)
+            Text::make('User Email', fn () => $this->work?->user?->email)
                 ->sortable()
                 ->onlyOnIndex(),
 
@@ -121,7 +121,7 @@ class WorkDetails extends Resource
             Select::make('Age Group', 'age_group')
                 ->sortable()
                 ->options([
-                    '6-11'  => '6–11',
+                    '6-11' => '6–11',
                     '12-18' => '12–18',
                 ])
                 ->displayUsingLabels()
@@ -130,8 +130,8 @@ class WorkDetails extends Resource
             Select::make('Type', 'type')
                 ->sortable()
                 ->options([
-                    'video'   => 'Video',
-                    'img'     => 'Image',
+                    'video' => 'Video',
+                    'img' => 'Image',
                     'artwork' => 'Artwork',
                 ])
                 ->displayUsingLabels()

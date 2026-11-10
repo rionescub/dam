@@ -2,13 +2,13 @@
 
 namespace Database\Seeders;
 
-use Carbon\Carbon;
-use App\Models\User;
-use App\Models\Team;
 use App\Models\Contest;
-use App\Models\Work;
-use App\Models\Score;
 use App\Models\Diploma;
+use App\Models\Score;
+use App\Models\Team;
+use App\Models\User;
+use App\Models\Work;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -29,7 +29,7 @@ class DatabaseSeeder extends Seeder
                 'role' => 'admin',
                 'password' => Hash::make('Testing12345#'),
                 'email_verified_at' => Carbon::now(),
-            ]
+            ],
         ]);
 
         DB::table('teams')->insert([

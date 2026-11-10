@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\Team;
-use App\Models\Gallery;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
+use App\Models\Gallery;
+use App\Models\Team;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class GalleryApiController extends Controller
 {
@@ -14,7 +14,7 @@ class GalleryApiController extends Controller
     {
         $team = Team::where('link', $request->link)->first();
 
-        if (!$team) {
+        if (! $team) {
             return response()->json(['error' => 'Team not found'], 404);
         }
 

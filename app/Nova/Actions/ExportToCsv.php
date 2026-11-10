@@ -3,10 +3,14 @@
 namespace Laravel\Nova\Actions;
 
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Laravel\Nova\Fields\ActionFields;
+use Laravel\Nova\Fields\Field;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Http\Requests\ActionRequest;
@@ -29,28 +33,28 @@ class ExportAsCsv extends Action
     /**
      * All of the defined action fields.
      *
-     * @var \Illuminate\Support\Collection
+     * @var Collection
      */
     public $actionFields;
 
     /**
      * The custom query callback.
      *
-     * @var (\Closure(\Illuminate\Database\Eloquent\Builder, \Laravel\Nova\Fields\ActionFields):(\Illuminate\Database\Eloquent\Builder))|null
+     * @var (Closure(Builder, ActionFields):(Builder))|null
      */
     public $withQueryCallback;
 
     /**
      * The custom field callback.
      *
-     * @var (\Closure(\Laravel\Nova\Http\Requests\NovaRequest):(array<int, \Laravel\Nova\Fields\Field>))|null
+     * @var (Closure(NovaRequest):(array<int, Field>))|null
      */
     public $withFieldsCallback;
 
     /**
      * The custom format callback.
      *
-     * @var (\Closure(\Illuminate\Database\Eloquent\Model):(array<string, mixed>))|null
+     * @var (Closure(Model):(array<string, mixed>))|null
      */
     public $withFormatCallback;
 
@@ -76,7 +80,6 @@ class ExportAsCsv extends Action
     /**
      * Get the fields available on the action.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function fields(NovaRequest $request)
@@ -91,10 +94,7 @@ class ExportAsCsv extends Action
     /**
      * Perform the action request using custom dispatch handler.
      *
-     * @param  \Laravel\Nova\Http\Requests\ActionRequest  $request
-     * @param  \Laravel\Nova\Actions\Response  $response
-     * @param  \Laravel\Nova\Fields\ActionFields  $fields
-     * @return \Laravel\Nova\Actions\Response
+     * @return Response
      */
     protected function dispatchRequestUsing(ActionRequest $request, Response $response, ActionFields $fields)
     {
@@ -151,7 +151,7 @@ class ExportAsCsv extends Action
     /**
      * Specify a callback that modifies the query used to retrieve the selected models.
      *
-     * @param  (\Closure(\Illuminate\Database\Eloquent\Builder, \Laravel\Nova\Fields\ActionFields):(\Illuminate\Database\Eloquent\Builder))|null  $withQueryCallback
+     * @param  (Closure(Builder, ActionFields):(Builder))|null  $withQueryCallback
      * @return $this
      */
     public function withQuery($withQueryCallback)
@@ -164,7 +164,7 @@ class ExportAsCsv extends Action
     /**
      * Specify a callback that defines the fields that should be present within the generated file.
      *
-     * @param  (\Closure(\Laravel\Nova\Http\Requests\NovaRequest):(array<int, \Laravel\Nova\Fields\Field>))|null  $withFieldsCallback
+     * @param  (Closure(NovaRequest):(array<int, Field>))|null  $withFieldsCallback
      * @return $this
      */
     public function withFields($withFieldsCallback)
@@ -177,7 +177,7 @@ class ExportAsCsv extends Action
     /**
      * Specify a callback that defines the field formatting for the generated file.
      *
-     * @param  (\Closure(\Illuminate\Database\Eloquent\Model):(array<string, mixed>))|null  $withFormatCallback
+     * @param  (Closure(Model):(array<string, mixed>))|null  $withFormatCallback
      * @return $this
      */
     public function withFormat($withFormatCallback)
@@ -190,7 +190,7 @@ class ExportAsCsv extends Action
     /**
      * Add a Select field to the action that allows the selection of the generated file's type.
      *
-     * @param  (\Closure(\Laravel\Nova\Http\Requests\NovaRequest):(?string))|string|null  $default
+     * @param  (Closure(NovaRequest):(?string))|string|null  $default
      * @return $this
      */
     public function withTypeSelector($default = null)
@@ -210,13 +210,13 @@ class ExportAsCsv extends Action
     /**
      * Add a Text field to the action to allow users to define the generated file's name.
      *
-     * @param  (\Closure(\Laravel\Nova\Http\Requests\NovaRequest):(?string))|string|null  $default
+     * @param  (Closure(NovaRequest):(?string))|string|null  $default
      * @return $this
      */
     public function nameable($default = null)
     {
         $this->actionFields->push(
-            Text::make(Nova::__('Filename'), 'filename')->default($default)->rules(['required', 'min:1', new Filename()])
+            Text::make(Nova::__('Filename'), 'filename')->default($default)->rules(['required', 'min:1', new Filename])
         );
 
         return $this;
@@ -245,12 +245,12 @@ class ExportAsCsv extends Action
 
 namespace App\Nova\Actions;
 
+use Laravel\Nova\Actions\ExportAsCsv;
+
 /**
  * This file replaces Nova's own ExportAsCsv, so its class name does not match
  * its path. Autoloading `App\Nova\Actions\ExportToCsv` (Nova scans app/Nova on
  * every boot) would otherwise include the file again and fatal on redeclaring
  * ExportAsCsv. Declaring the expected class keeps the include to one.
  */
-class ExportToCsv extends \Laravel\Nova\Actions\ExportAsCsv
-{
-}
+class ExportToCsv extends ExportAsCsv {}

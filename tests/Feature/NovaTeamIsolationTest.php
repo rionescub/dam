@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Work;
 use App\Models\WorkDetails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Nova\Nova;
 use Tests\TestCase;
 
 /**
@@ -143,7 +144,7 @@ class NovaTeamIsolationTest extends TestCase
     /** Whether the record still exists and isn't soft-deleted. */
     protected function stillThere(string $resource, int $id): bool
     {
-        $row = \Laravel\Nova\Nova::modelInstanceForKey($resource)->newQueryWithoutScopes()->whereKey($id)->first();
+        $row = Nova::modelInstanceForKey($resource)->newQueryWithoutScopes()->whereKey($id)->first();
 
         return $row !== null && (! method_exists($row, 'trashed') || ! $row->trashed());
     }

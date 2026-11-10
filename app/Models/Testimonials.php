@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Scopes\CurrentTeam;
+use Illuminate\Database\Eloquent\Model;
 
 class Testimonials extends Model
 {
@@ -11,17 +11,17 @@ class Testimonials extends Model
         'name',
         'location',
         'rating',
-        'text'
+        'text',
     ];
 
     protected $casts = [
-        'rating' => 'integer'
+        'rating' => 'integer',
     ];
 
     protected $rules = [
         'name' => 'required|string|max:255',
         'location' => 'required|string|max:255',
-        'rating' => 'required|integer|between:1,5'
+        'rating' => 'required|integer|between:1,5',
     ];
 
     protected static function booted()

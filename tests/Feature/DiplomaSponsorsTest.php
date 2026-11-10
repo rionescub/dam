@@ -22,7 +22,7 @@ class DiplomaSponsorsTest extends TestCase
 
     public function test_default_diploma_shows_only_the_contest_teams_sponsors(): void
     {
-        $views = sys_get_temp_dir() . '/diploma-views-' . uniqid();
+        $views = sys_get_temp_dir().'/diploma-views-'.uniqid();
         File::ensureDirectoryExists($views);
         config(['view.compiled' => $views]);
 
@@ -68,7 +68,7 @@ class DiplomaSponsorsTest extends TestCase
 
     protected function sponsor(Team $team, string $file, bool $upload = true): Sponsor
     {
-        $path = 'sponsors/' . $file;
+        $path = 'sponsors/'.$file;
 
         if ($upload) {
             Storage::disk(config('nova.storage_disk', 'public'))

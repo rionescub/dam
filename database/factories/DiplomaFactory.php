@@ -2,17 +2,15 @@
 
 namespace Database\Factories;
 
-use Illuminate\Database\Eloquent\Factories\Factory;
 use App\Models\Contest;
+use App\Models\Diploma;
+use App\Models\Score;
 use App\Models\User;
 use App\Models\Work;
-use App\Models\Score;
-use App\Models\Diploma;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<User>
+ * @extends Factory<User>
  */
 class DiplomaFactory extends Factory
 {

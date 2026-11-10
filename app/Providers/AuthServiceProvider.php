@@ -2,19 +2,18 @@
 
 namespace App\Providers;
 
+use App\Models\Contest;
+use App\Models\Diploma;
+use App\Models\Score;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Work;
-use App\Models\Score;
-use App\Models\Contest;
-use App\Models\Diploma;
-use App\Policies\UserPolicy;
-use App\Policies\WorkPolicy;
-use App\Policies\ScorePolicy;
 use App\Policies\ContestPolicy;
 use App\Policies\DiplomaPolicy;
+use App\Policies\ScorePolicy;
 use App\Policies\TeamPolicy;
-use Illuminate\Support\Facades\Gate;
+use App\Policies\UserPolicy;
+use App\Policies\WorkPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 
 class AuthServiceProvider extends ServiceProvider

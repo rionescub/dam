@@ -2,10 +2,9 @@
 
 namespace App\Policies;
 
-use App\Policies\Concerns\ChecksTeam;
 use App\Models\Blog;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use App\Policies\Concerns\ChecksTeam;
 
 class BlogPolicy
 {
@@ -59,7 +58,7 @@ class BlogPolicy
      */
     public function restore(User $user, Blog $blog): bool
     {
-        return ($user->is_admin())
+        return $user->is_admin()
             && $this->inTeam($user, $blog);
     }
 
@@ -68,7 +67,7 @@ class BlogPolicy
      */
     public function forceDelete(User $user, Blog $blog): bool
     {
-        return ($user->is_admin())
+        return $user->is_admin()
             && $this->inTeam($user, $blog);
     }
 }

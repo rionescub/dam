@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Models\Team;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
-use Illuminate\Container\Attributes\DB;
 
 class TeamApiController extends Controller
 {
@@ -13,7 +12,7 @@ class TeamApiController extends Controller
     {
         $team = Team::where('link', $link)->first();
 
-        if (!$team) {
+        if (! $team) {
             return response()->json(['error' => 'Team not found'], 404);
         }
 
@@ -24,7 +23,7 @@ class TeamApiController extends Controller
     {
         $team = Team::where('link', $link)->first();
 
-        if (!$team) {
+        if (! $team) {
             return response()->json(['error' => 'Team not found'], 404);
         }
 
@@ -33,7 +32,6 @@ class TeamApiController extends Controller
             ->where('group', $page)
             ->get()
             ->keyBy('key');
-
 
         return response()->json($content);
     }

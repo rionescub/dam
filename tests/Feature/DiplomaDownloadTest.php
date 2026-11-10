@@ -32,15 +32,15 @@ class DiplomaDownloadTest extends TestCase
 
         // Render into a throwaway storage dir; no font cache dir exists yet,
         // so this also covers creating it before DomPDF needs it.
-        $this->storage = sys_get_temp_dir() . '/diploma-test-' . uniqid();
+        $this->storage = sys_get_temp_dir().'/diploma-test-'.uniqid();
         $this->app->useStoragePath($this->storage);
         config([
-            'filesystems.disks.public.root' => $this->storage . '/app/public',
-            'view.compiled' => $this->storage . '/framework/views',
-            'dompdf.options.font_dir' => $this->storage . '/fonts',
-            'dompdf.options.font_cache' => $this->storage . '/fonts',
+            'filesystems.disks.public.root' => $this->storage.'/app/public',
+            'view.compiled' => $this->storage.'/framework/views',
+            'dompdf.options.font_dir' => $this->storage.'/fonts',
+            'dompdf.options.font_cache' => $this->storage.'/fonts',
         ]);
-        File::ensureDirectoryExists($this->storage . '/framework/views');
+        File::ensureDirectoryExists($this->storage.'/framework/views');
 
         $team = Team::factory()->create(['link' => 'ro']);
 

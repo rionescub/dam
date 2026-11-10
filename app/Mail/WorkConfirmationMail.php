@@ -2,12 +2,10 @@
 
 namespace App\Mail;
 
+use App\Repositories\TeamSettingsRepository;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use App\Repositories\TeamSettingsRepository;
 
 class WorkConfirmationMail extends Mailable
 {
@@ -31,6 +29,7 @@ class WorkConfirmationMail extends Mailable
                 [$this->user->first_name, date('Y')],
                 $customHtml
             );
+
             return $this->html($html)->subject('Welcome to Danube Art Master');
         }
 

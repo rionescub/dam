@@ -2,17 +2,18 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\Contest;
 use App\Models\Team;
 use App\Services\ContestResultsCalculator;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 
 class UpdateContestResults extends Command
 {
     protected $signature = 'contest:update-results
                             {--team= : Only process contests of this team (its link, e.g. ro)}
                             {--contest= : Only process this contest ID, regardless of its ceremony date}';
+
     protected $description = 'Update contest results if the jury date has passed';
 
     public function __construct()

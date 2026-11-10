@@ -15,7 +15,7 @@ class ContestFilter extends Filter
     public function apply(NovaRequest $request, $query, $value)
     {
         if ($this->throughWork) {
-            return $query->whereHas('work', fn($q) => $q->where('contest_id', $value));
+            return $query->whereHas('work', fn ($q) => $q->where('contest_id', $value));
         }
 
         return $query->where('contest_id', $value);
@@ -26,7 +26,7 @@ class ContestFilter extends Filter
         $user = $request->user();
         $query = Contest::withoutGlobalScopes()->orderBy('name');
 
-        if (!$user->is_super_admin()) {
+        if (! $user->is_super_admin()) {
             $query->where('team_id', $user->current_team_id);
         }
 

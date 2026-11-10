@@ -34,7 +34,7 @@ class ScoreFactory extends Factory
             'creativity_score' => $creativity_score,
             'link_score' => $link_score,
             'aesthetic_score' => $aesthetic_score,
-            'total_score' => $total_score
+            'total_score' => $total_score,
         ];
     }
 }

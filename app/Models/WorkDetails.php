@@ -32,7 +32,7 @@ class WorkDetails extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new WorkDetailsVisibleToTeam());
+        static::addGlobalScope(new WorkDetailsVisibleToTeam);
     }
 
     public function work()

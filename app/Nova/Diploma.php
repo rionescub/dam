@@ -2,16 +2,15 @@
 
 namespace App\Nova;
 
-use App\Nova\Filters\ContestYearFilter;
-use App\Nova\Filters\ContestFilter;
-use Laravel\Nova\Fields\ID;
-use Illuminate\Http\Request;
-use Laravel\Nova\Fields\Text;
-use Laravel\Nova\Fields\HasOne;
-use Laravel\Nova\Fields\Textarea;
-use Laravel\Nova\Fields\BelongsTo;
-use Illuminate\Support\Facades\URL;
 use App\Nova\Actions\GenerateDiplomaPDF;
+use App\Nova\Filters\ContestFilter;
+use App\Nova\Filters\ContestYearFilter;
+use Illuminate\Http\Request;
+use Laravel\Nova\Fields\BelongsTo;
+use Laravel\Nova\Fields\HasOne;
+use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Http\Requests\NovaRequest;
 
 class Diploma extends Resource
@@ -28,7 +27,7 @@ class Diploma extends Resource
         $user = $request->user();
 
         // If the user is not an admin, filter by the contests they have access to through the Work relationship
-        if (!$user->is_admin()) {
+        if (! $user->is_admin()) {
             $query->whereHas('work.contest', function ($contestQuery) use ($user) {
                 $contestQuery->where('team_id', $user->current_team_id);
             });
@@ -45,7 +44,7 @@ class Diploma extends Resource
         $user = $request->user();
 
         // If the user is not an admin, filter by the contests they have access to through the Work relationship
-        if (!$user->is_admin()) {
+        if (! $user->is_admin()) {
             $query->whereHas('work.contest', function ($contestQuery) use ($user) {
                 $contestQuery->where('team_id', $user->current_team_id);
             });
@@ -77,7 +76,6 @@ class Diploma extends Resource
     /**
      * Get the fields displayed by the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function fields(NovaRequest $request)
@@ -102,10 +100,10 @@ class Diploma extends Resource
 
             Text::make('Download', 'id')
                 ->displayUsing(function ($id) {
-                    return '<a href="' . route('diploma.download', ['diploma' => $id]) . '">Download</a>';
+                    return '<a href="'.route('diploma.download', ['diploma' => $id]).'">Download</a>';
                 })
                 ->onlyOnIndex()
-                ->asHtml()
+                ->asHtml(),
 
         ];
     }
@@ -113,7 +111,6 @@ class Diploma extends Resource
     /**
      * Get the cards available for the request.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function cards(NovaRequest $request)
@@ -124,21 +121,19 @@ class Diploma extends Resource
     /**
      * Get the filters available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function filters(NovaRequest $request)
     {
         return [
-            new ContestYearFilter(),
-            new ContestFilter(),
+            new ContestYearFilter,
+            new ContestFilter,
         ];
     }
 
     /**
      * Get the lenses available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function lenses(NovaRequest $request)
@@ -149,14 +144,13 @@ class Diploma extends Resource
     /**
      * Get the actions available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function actions(NovaRequest $request)
     {
         return [
             // One at a time: Nova can only start one download
-            (new GenerateDiplomaPDF())->showInline()->sole(),
+            (new GenerateDiplomaPDF)->showInline()->sole(),
         ];
     }
 }

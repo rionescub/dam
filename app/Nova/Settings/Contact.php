@@ -1,9 +1,8 @@
 <?php
 
-use Laravel\Nova\Fields\Text;
-use Laravel\Nova\Fields\Image;
-use Laravel\Nova\Fields\Textarea;
 use App\Helpers\TeamSettingsHelper;
+use Laravel\Nova\Fields\Image;
+use Laravel\Nova\Fields\Text;
 
 return array_map(function ($setting) {
     return TeamSettingsHelper::makeSetting(...$setting);

@@ -3,12 +3,12 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\FiltersContestsByOptions;
-use Illuminate\Console\Command;
+use App\Mail\ContestEnded;
 use App\Models\Contest;
 use App\Models\User;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\ContestEnded;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Mail;
 
 class NotifyContestEnd extends Command
 {

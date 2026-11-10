@@ -1,22 +1,19 @@
 <?php
 
-use App\Models\Gallery;
-use App\Nova\Testimonial;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\BlogApiController;
 use App\Http\Controllers\Api\ContactApiController;
-use App\Http\Controllers\Api\TeamApiController;
-use App\Http\Controllers\Api\UserApiController;
-use App\Http\Controllers\Api\ImpersonationApiController;
-use App\Http\Middleware\ImpersonationIsReadOnly;
-use App\Http\Controllers\Api\WorkApiController;
-use App\Http\Controllers\Api\ScoreApiController;
 use App\Http\Controllers\Api\ContestApiController;
 use App\Http\Controllers\Api\DiplomaApiController;
 use App\Http\Controllers\Api\GalleryApiController;
+use App\Http\Controllers\Api\ImpersonationApiController;
+use App\Http\Controllers\Api\ScoreApiController;
 use App\Http\Controllers\Api\SponsorsApiController;
+use App\Http\Controllers\Api\TeamApiController;
 use App\Http\Controllers\Api\TestimonialsApiController;
+use App\Http\Controllers\Api\UserApiController;
+use App\Http\Controllers\Api\WorkApiController;
+use App\Http\Middleware\ImpersonationIsReadOnly;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware(['api', ImpersonationIsReadOnly::class])->group(function () {
     Route::post('/login', [UserApiController::class, 'login']);

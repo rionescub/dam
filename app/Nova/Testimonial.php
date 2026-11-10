@@ -2,12 +2,13 @@
 
 namespace App\Nova;
 
-use Laravel\Nova\Fields\ID;
+use App\Models\Testimonials;
 use Illuminate\Http\Request;
-use Laravel\Nova\Fields\Text;
-use Laravel\Nova\Fields\Number;
-use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Fields\BelongsTo;
+use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\Number;
+use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Textarea;
 
 class Testimonial extends Resource
 {
@@ -16,7 +17,7 @@ class Testimonial extends Resource
      *
      * @var string
      */
-    public static $model = \App\Models\Testimonials::class;
+    public static $model = Testimonials::class;
 
     /**
      * The single value that should be used to represent the resource.
@@ -33,13 +34,12 @@ class Testimonial extends Resource
     public static $search = [
         'id',
         'name',
-        'location'
+        'location',
     ];
 
     /**
      * Get the fields displayed by the resource.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @return array
      */
     public function fields(Request $request)
@@ -58,7 +58,6 @@ class Testimonial extends Resource
             Textarea::make('Description', 'text')
                 ->rules('required'),
 
-
             Number::make('Rating')
                 ->sortable()
                 ->rules('required', 'integer', 'between:1,5')
@@ -67,8 +66,8 @@ class Testimonial extends Resource
 
             BelongsTo::make('Team', 'team', Team::class)
                 ->rules('required')
-                ->default(fn() => auth()->user()->current_team_id ?? throw new \Exception('Team ID is required'))
-                ->fillUsing(fn($request, $model, $attribute, $requestAttribute) => $model->{$attribute} = auth()->user()->current_team_id ?? throw new \Exception('Team ID is required'))
+                ->default(fn () => auth()->user()->current_team_id ?? throw new \Exception('Team ID is required'))
+                ->fillUsing(fn ($request, $model, $attribute, $requestAttribute) => $model->{$attribute} = auth()->user()->current_team_id ?? throw new \Exception('Team ID is required'))
                 ->hideWhenCreating()
                 ->withMeta(['value' => auth()->user()->current_team_id ?? null]),
         ];
@@ -77,7 +76,6 @@ class Testimonial extends Resource
     /**
      * Get the cards available for the request.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @return array
      */
     public function cards(Request $request)
@@ -88,7 +86,6 @@ class Testimonial extends Resource
     /**
      * Get the filters available for the resource.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @return array
      */
     public function filters(Request $request)
@@ -99,7 +96,6 @@ class Testimonial extends Resource
     /**
      * Get the lenses available for the resource.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @return array
      */
     public function lenses(Request $request)
@@ -110,7 +106,6 @@ class Testimonial extends Resource
     /**
      * Get the actions available for the resource.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @return array
      */
     public function actions(Request $request)

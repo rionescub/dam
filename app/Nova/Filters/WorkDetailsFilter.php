@@ -21,12 +21,12 @@ class WorkDetailsFilter extends Filter
 
     public function key()
     {
-        return 'work_details_' . $this->column;
+        return 'work_details_'.$this->column;
     }
 
     public function apply(NovaRequest $request, $query, $value)
     {
-        return $query->whereHas('details', fn($q) => $q->where($this->column, $value));
+        return $query->whereHas('details', fn ($q) => $q->where($this->column, $value));
     }
 
     public function options(NovaRequest $request)
@@ -37,7 +37,7 @@ class WorkDetailsFilter extends Filter
             ->distinct()
             ->orderBy($this->column)
             ->pluck($this->column)
-            ->mapWithKeys(fn($value) => [$value => $value])
+            ->mapWithKeys(fn ($value) => [$value => $value])
             ->toArray();
     }
 }

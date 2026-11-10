@@ -1,7 +1,7 @@
 <?php
 
-use Laravel\Nova\Fields\Trix;
 use App\Helpers\TeamSettingsHelper;
+use Laravel\Nova\Fields\Trix;
 
 return array_map(function ($setting) {
     return TeamSettingsHelper::makeSetting(...$setting);

@@ -13,9 +13,6 @@ class CurrentTeam implements Scope
 {
     /**
      * Apply the scope to a given Eloquent query builder.
-     *
-     * @param Builder $builder
-     * @param Model   $model
      */
     public function apply(Builder $builder, Model $model): void
     {
@@ -26,7 +23,7 @@ class CurrentTeam implements Scope
         }
 
         if (! $user->is_super_admin()) {
-            $builder->where($model->getTable() . '.team_id', $user->current_team_id);
+            $builder->where($model->getTable().'.team_id', $user->current_team_id);
         }
     }
 }

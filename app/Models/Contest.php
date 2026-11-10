@@ -4,11 +4,11 @@ namespace App\Models;
 
 use App\Scopes\CurrentTeam;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 class Contest extends Model
 {
@@ -24,7 +24,6 @@ class Contest extends Model
         'user_id',
         'team_id', // Ensure this is fillable so the correct team can be assigned
     ];
-
 
     protected function casts(): array
     {

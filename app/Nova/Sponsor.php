@@ -2,12 +2,13 @@
 
 namespace App\Nova;
 
-use Laravel\Nova\Fields\ID;
-use Laravel\Nova\Fields\Text;
-use Laravel\Nova\Fields\Image;
-use Laravel\Nova\Fields\URL;
+use App\Models\Team;
 use Laravel\Nova\Fields\BelongsToMany;
+use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\Image;
 use Laravel\Nova\Fields\Select;
+use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\URL;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Resource;
 
@@ -35,22 +36,22 @@ class Sponsor extends Resource
         return $query;
     }
 
+    /**
+     * Modify the query used to retrieve a single resource for details.
+     */
+    public static function detailQuery(NovaRequest $request, $query)
+    {
+        $user = $request->user();
 
-        /**
-         * Modify the query used to retrieve a single resource for details.
-         */
-        public static function detailQuery(NovaRequest $request, $query)
-        {
-            $user = $request->user();
-
-            if ($user->is_super_admin()) {
-                return $query;
-            } else {
-                $query->where('team_id', $user->current_team_id);
-            }
-
+        if ($user->is_super_admin()) {
             return $query;
+        } else {
+            $query->where('team_id', $user->current_team_id);
         }
+
+        return $query;
+    }
+
     /**
      * The single value that should be used to represent the resource when being displayed.
      *
@@ -71,7 +72,6 @@ class Sponsor extends Resource
     /**
      * Get the fields displayed by the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function fields(NovaRequest $request)
@@ -99,18 +99,17 @@ class Sponsor extends Resource
             Select::make('Team', 'team_id')
                 ->options(function () use ($request) {
                     if ($request->user()->is_super_admin()) {
-                        return \App\Models\Team::all()->pluck('name', 'id');
+                        return Team::all()->pluck('name', 'id');
                     } else {
-                        return \App\Models\Team::where('id', $request->user()->current_team_id)->pluck('name', 'id');
+                        return Team::where('id', $request->user()->current_team_id)->pluck('name', 'id');
                     }
                 })
                 ->rules('required')
                 ->default(auth()->user()->current_team_id)
                 ->displayUsing(function ($team) {
-                    return \App\Models\Team::find($team)->name;
+                    return Team::find($team)->name;
                 })
                 ->hideFromIndex(),
-
 
             BelongsToMany::make('Contests'),
         ];
@@ -119,7 +118,6 @@ class Sponsor extends Resource
     /**
      * Get the cards available for the request.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function cards(NovaRequest $request)
@@ -130,7 +128,6 @@ class Sponsor extends Resource
     /**
      * Get the filters available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function filters(NovaRequest $request)
@@ -141,7 +138,6 @@ class Sponsor extends Resource
     /**
      * Get the lenses available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function lenses(NovaRequest $request)
@@ -152,7 +148,6 @@ class Sponsor extends Resource
     /**
      * Get the actions available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function actions(NovaRequest $request)

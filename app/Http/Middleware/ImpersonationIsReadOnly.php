@@ -15,9 +15,7 @@ class ImpersonationIsReadOnly
     /** Requests allowed while impersonating besides GET/HEAD: ending it. */
     protected const ALLOWED = ['api/logout', 'api/impersonate/stop'];
 
-    public function __construct(protected Impersonation $impersonation)
-    {
-    }
+    public function __construct(protected Impersonation $impersonation) {}
 
     public function handle(Request $request, Closure $next)
     {

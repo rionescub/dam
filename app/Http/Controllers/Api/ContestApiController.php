@@ -3,15 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Contest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ContestApiController extends Controller
 {
     /**
      * Get all contests belonging to the team of the logged-in user.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
@@ -25,7 +26,7 @@ class ContestApiController extends Controller
      * Get a specific contest belonging to the user's team.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function show(Request $request, $id)
     {
@@ -35,7 +36,8 @@ class ContestApiController extends Controller
         return response()->json($contest);
     }
 
-    public function getContest (Request $request) {
+    public function getContest(Request $request)
+    {
         $user = $request->user();
         $teamId = $user->current_team_id;
         // 404 when no contest takes submissions today; dam-fe then shows "no contest".
@@ -44,6 +46,7 @@ class ContestApiController extends Controller
             ->orderBy('start_date')
             ->orderBy('id')
             ->firstOrFail();
+
         return response()->json($contest);
     }
 }

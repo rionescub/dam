@@ -5,7 +5,6 @@ namespace App\Policies;
 use App\Models\Contest;
 use App\Models\User;
 use App\Models\Work;
-use Illuminate\Auth\Access\Response;
 
 class WorkPolicy
 {
@@ -65,7 +64,7 @@ class WorkPolicy
      */
     public function forceDelete(User $user, Work $work): bool
     {
-        return ($user->is_admin()   || $user->is_super_admin())
+        return ($user->is_admin() || $user->is_super_admin())
             && $this->inUsersTeam($user, $work);
     }
 

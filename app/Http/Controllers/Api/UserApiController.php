@@ -2,22 +2,21 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Services\Impersonation;
-use App\Models\Team;
-use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
 use App\Mail\PasswordResetMail;
 use App\Mail\UserConfirmationMail;
-use App\Http\Controllers\Controller;
+use App\Models\Team;
+use App\Models\User;
+use App\Services\Impersonation;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
-use Outl1ne\NovaSettings\NovaSettings;
+use Illuminate\Support\Str;
 
 class UserApiController extends Controller
 {
@@ -31,15 +30,16 @@ class UserApiController extends Controller
 
         $team = Team::where('link', $request->link)->first();
 
-        if (!$team) {
+        if (! $team) {
             return response()->json(['error' => 'Team not found'], 404);
         }
 
-        if (!Auth::attempt($credentials)) {
+        if (! Auth::attempt($credentials)) {
             $errorMessage = DB::table('nova_settings')
                 ->where('team_id', $team->id)
                 ->where('key', 'login_wrong_credentials_message')
                 ->value('value');
+
             return response()->json(['error' => $errorMessage], 401);
         }
 
@@ -48,6 +48,7 @@ class UserApiController extends Controller
                 ->where('team_id', $team->id)
                 ->where('key', 'login_verify_email_message')
                 ->value('value');
+
             return response()->json(['error' => $verifyMessage], 401);
         }
 
@@ -56,11 +57,13 @@ class UserApiController extends Controller
                 ->where('team_id', $team->id)
                 ->where('key', 'login_wrong_credentials_message')
                 ->value('value');
+
             return response()->json(['error' => $errorMessage], 401);
         }
 
         $user = Auth::user();
         $token = $user->createToken('auth_token')->plainTextToken;
+
         return response()->json([
             'user' => [
                 'first_name' => $user->first_name,
@@ -85,6 +88,7 @@ class UserApiController extends Controller
         } elseif ($user) {
             $user->tokens()->delete(); // Ensure all tokens are cleared
         }
+
         return response()->json(['message' => 'Logged out'], 200);
     }
 
@@ -113,6 +117,7 @@ class UserApiController extends Controller
         if ($user->current_team_id !== $team->id) {
             return response()->json(['error' => 'User not found'], 404);
         }
+
         return response()->json($user);
     }
 
@@ -125,7 +130,7 @@ class UserApiController extends Controller
         $validator = Validator::make($request->all(), [
             'first_name' => 'sometimes|string|max:255',
             'last_name' => 'sometimes|string|max:255',
-            'email' => 'sometimes|string|email|max:255|unique:users,email,' . $user->id,
+            'email' => 'sometimes|string|email|max:255|unique:users,email,'.$user->id,
             'password' => 'sometimes|string|min:8|confirmed',
         ]);
 
@@ -210,7 +215,7 @@ class UserApiController extends Controller
         $user->save();
 
         // Generate the verification URL
-        $verificationUrl = url($request->site_url . '/verify-email?token=' . $user->email_verification_token);
+        $verificationUrl = url($request->site_url.'/verify-email?token='.$user->email_verification_token);
 
         // Send the confirmation email; don't fail registration if mail delivery fails
         try {
@@ -233,7 +238,7 @@ class UserApiController extends Controller
     {
         $user = User::where('email_verification_token', $request->token)->first();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json(['error' => 'Invalid verification token'], 400);
         }
 

@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Scopes\CurrentTeam;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class Gallery extends Model
 {

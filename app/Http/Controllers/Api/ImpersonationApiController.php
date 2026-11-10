@@ -8,9 +8,7 @@ use Illuminate\Http\Request;
 
 class ImpersonationApiController extends Controller
 {
-    public function __construct(protected Impersonation $impersonation)
-    {
-    }
+    public function __construct(protected Impersonation $impersonation) {}
 
     /** Trade the one-time code from Nova for a read-only token as that user. */
     public function start(Request $request)

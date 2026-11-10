@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Scopes\ContestTeam;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class Diploma extends Model
 {
@@ -15,13 +15,14 @@ class Diploma extends Model
         'contest_id',
         'work_id',
         'score_id',
-        'description'
+        'description',
     ];
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new ContestTeam());
+        static::addGlobalScope(new ContestTeam);
     }
+
     public function user()
     {
         return $this->belongsTo(User::class);

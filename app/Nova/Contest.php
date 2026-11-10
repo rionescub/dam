@@ -2,34 +2,37 @@
 
 namespace App\Nova;
 
-use Laravel\Nova\Fields\ID;
-use Laravel\Nova\Fields\Date;
-use Laravel\Nova\Fields\Text;
-use Laravel\Nova\Fields\Select;
-use Laravel\Nova\Fields\HasMany;
-use Laravel\Nova\Fields\Textarea;
-use Laravel\Nova\Fields\BelongsTo;
-use Laravel\Nova\Fields\MultiSelect;
-use Laravel\Nova\Fields\BelongsToMany;
-use Laravel\Nova\Http\Requests\NovaRequest;
-use App\Nova\Metrics\ContestUsers;
-use App\Nova\Metrics\ContestWorks;
-use App\Nova\Metrics\RunningContests;
-use App\Nova\Metrics\UpcomingContests;
-use App\Nova\Filters\ContestTypeFilter;
-use App\Nova\Metrics\FinishingContests;
-use Laravel\Nova\Actions\ExportAsCsv;
-use Laravel\Nova\Http\Requests\ActionRequest;
+use App\Models\Team;
 use App\Nova\Actions\DuplicateContestForNewYear;
 use App\Nova\Actions\RecalculateResults;
-use App\Services\ContestResultsCalculator;
 use App\Nova\Actions\SendToInternationalContest;
+use App\Nova\Filters\ContestTypeFilter;
+use App\Nova\Metrics\ContestUsers;
+use App\Nova\Metrics\ContestWorks;
+use App\Nova\Metrics\FinishingContests;
+use App\Nova\Metrics\RunningContests;
+use App\Nova\Metrics\UpcomingContests;
+use App\Services\ContestResultsCalculator;
 use App\Services\InternationalContestSender;
+use Laravel\Nova\Actions\ExportAsCsv;
+use Laravel\Nova\Fields\BelongsTo;
+use Laravel\Nova\Fields\BelongsToMany;
+use Laravel\Nova\Fields\Date;
+use Laravel\Nova\Fields\HasMany;
+use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\MultiSelect;
+use Laravel\Nova\Fields\Select;
+use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Textarea;
+use Laravel\Nova\Http\Requests\ActionRequest;
+use Laravel\Nova\Http\Requests\NovaRequest;
 
 class Contest extends Resource
 {
     public static $model = \App\Models\Contest::class;
+
     public static $title = 'name';
+
     public static $search = ['id', 'name', 'phase'];
 
     public static function indexQuery(NovaRequest $request, $query)
@@ -37,6 +40,7 @@ class Contest extends Resource
         if ($request->user()->is_super_admin()) {
             return $query;
         }
+
         return $query->where('team_id', $request->user()->current_team_id);
     }
 
@@ -116,12 +120,12 @@ class Contest extends Resource
 
             Select::make('Team', 'team_id')
                 ->options(function () {
-                    return \App\Models\Team::all()->pluck('name', 'id');
+                    return Team::all()->pluck('name', 'id');
                 })
                 ->rules('required')
                 ->default(auth()->user()->current_team_id)
                 ->displayUsing(function ($team) {
-                    return \App\Models\Team::find($team)->name;
+                    return Team::find($team)->name;
                 })
                 ->hideFromIndex(),
         ];
@@ -130,7 +134,7 @@ class Contest extends Resource
     public function filters(NovaRequest $request)
     {
         return [
-            ContestTypeFilter::make()
+            ContestTypeFilter::make(),
         ];
     }
 
@@ -142,11 +146,11 @@ class Contest extends Resource
     public function cards(NovaRequest $request)
     {
         return [
-            new RunningContests(),
-            new FinishingContests(),
-            new UpcomingContests(),
-            (new ContestUsers())->onlyOnDetail(),
-            (new ContestWorks())->onlyOnDetail(),
+            new RunningContests,
+            new FinishingContests,
+            new UpcomingContests,
+            (new ContestUsers)->onlyOnDetail(),
+            (new ContestWorks)->onlyOnDetail(),
         ];
     }
 

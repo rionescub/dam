@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 /**
@@ -12,7 +13,7 @@ use Tests\TestCase;
  */
 class ScheduleTest extends TestCase
 {
-    /** @return \Illuminate\Support\Collection<int, Event> */
+    /** @return Collection<int, Event> */
     protected function scheduled(string $command)
     {
         return collect(app(Schedule::class)->events())

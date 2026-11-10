@@ -2,9 +2,8 @@
 
 namespace App\Nova;
 
-use App\Nova\Filters\ContestYearFilter;
 use App\Nova\Filters\ContestFilter;
-use App\Nova\Resource;
+use App\Nova\Filters\ContestYearFilter;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Date;
@@ -27,7 +26,7 @@ class Score extends Resource
         $user = $request->user();
 
         // If the user is not an admin, filter by the contests they have access to through the Work relationship
-        if (!$user->is_admin()) {
+        if (! $user->is_admin()) {
             $query->whereHas('work.contest', function ($contestQuery) use ($user) {
                 $contestQuery->where('team_id', $user->current_team_id);
             });
@@ -44,7 +43,7 @@ class Score extends Resource
         $user = $request->user();
 
         // If the user is not an admin, filter by the contests they have access to through the Work relationship
-        if (!$user->is_admin()) {
+        if (! $user->is_admin()) {
             $query->whereHas('work.contest', function ($contestQuery) use ($user) {
                 $contestQuery->where('team_id', $user->current_team_id);
             });
@@ -52,6 +51,7 @@ class Score extends Resource
 
         return $query;
     }
+
     /**
      * The single value that should be used to represent the resource when being displayed.
      *
@@ -74,7 +74,6 @@ class Score extends Resource
     /**
      * Get the fields displayed by the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function fields(NovaRequest $request)
@@ -148,15 +147,12 @@ class Score extends Resource
                 ->onlyOnIndex()
                 ->sortable(),
 
-
-
         ];
     }
 
     /**
      * Get the cards available for the request.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function cards(NovaRequest $request)
@@ -167,7 +163,6 @@ class Score extends Resource
     /**
      * Get the filters available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function filters(NovaRequest $request)
@@ -181,7 +176,6 @@ class Score extends Resource
     /**
      * Get the lenses available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function lenses(NovaRequest $request)
@@ -192,7 +186,6 @@ class Score extends Resource
     /**
      * Get the actions available for the resource.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return array
      */
     public function actions(NovaRequest $request)

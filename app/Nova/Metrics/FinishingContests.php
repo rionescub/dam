@@ -2,17 +2,15 @@
 
 namespace App\Nova\Metrics;
 
+use App\Models\Contest;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Metrics\Value;
-use App\Models\Contest;
-use Laravel\Nova\Nova;
 
 class FinishingContests extends Value
 {
     /**
      * Calculate the value of the metric.
      *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @return mixed
      */
     public function calculate(NovaRequest $request)

@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Nova\Http\Requests\NovaRequest;
 use Tests\TestCase;
 
 /**
@@ -129,13 +130,13 @@ class PublicApiTest extends TestCase
 
         foreach (['admin', 'organizer'] as $role) {
             $user = User::factory()->create(['role' => $role, 'current_team_id' => $this->romania->id]);
-            $request = \Laravel\Nova\Http\Requests\NovaRequest::create('/')->setUserResolver(fn () => $user);
+            $request = NovaRequest::create('/')->setUserResolver(fn () => $user);
 
             $this->assertSame([$romanian->id], \App\Nova\Blog::indexQuery($request, Blog::query())->pluck('id')->all(), $role);
         }
 
         $superadmin = User::factory()->create(['role' => 'superadmin', 'current_team_id' => $this->romania->id]);
-        $request = \Laravel\Nova\Http\Requests\NovaRequest::create('/')->setUserResolver(fn () => $superadmin);
+        $request = NovaRequest::create('/')->setUserResolver(fn () => $superadmin);
         $this->assertCount(2, \App\Nova\Blog::indexQuery($request, Blog::query())->get());
     }
 }

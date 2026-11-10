@@ -3,12 +3,12 @@
 namespace App\Nova;
 
 use Illuminate\Http\Request;
+use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Textarea;
-use Laravel\Nova\Fields\BelongsTo;
-use Laravel\Nova\Resource;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Laravel\Nova\Resource;
 
 class Contact extends Resource
 {
@@ -23,12 +23,12 @@ class Contact extends Resource
         'subject',
     ];
 
-
     public static function indexQuery(NovaRequest $request, $query)
     {
         if ($request->user()->is_super_admin()) {
             return $query;
         }
+
         return $query->where('team_id', $request->user()->current_team_id);
     }
 

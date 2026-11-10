@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use App\Scopes\WorkVisibleToTeam;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Work extends Model
 {
@@ -23,7 +23,7 @@ class Work extends Model
         'user_id',
         'rank',
         'award_rank',
-        'view_on_front'
+        'view_on_front',
     ];
 
     /**
@@ -36,7 +36,7 @@ class Work extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new WorkVisibleToTeam());
+        static::addGlobalScope(new WorkVisibleToTeam);
 
         static::deleting(function ($work) {
             $work->details()->delete();

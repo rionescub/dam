@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Scopes\WorkTeam;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Score extends Model
@@ -17,10 +17,8 @@ class Score extends Model
         'creativity_score',
         'link_score',
         'aesthetic_score',
-        'total_score'
+        'total_score',
     ];
-
-
 
     public function user()
     {
@@ -31,10 +29,12 @@ class Score extends Model
     {
         return $this->belongsTo(Work::class);
     }
+
     protected static function booted(): void
     {
-        static::addGlobalScope(new WorkTeam());
+        static::addGlobalScope(new WorkTeam);
     }
+
     public static function boot()
     {
         parent::boot();

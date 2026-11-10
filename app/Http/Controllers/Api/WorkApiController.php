@@ -8,6 +8,7 @@ use App\Models\Contest;
 use App\Models\Team;
 use App\Models\Work;
 use App\Models\WorkDetails;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -17,7 +18,7 @@ class WorkApiController extends Controller
     /**
      * Get a list of works based on the user's role and team.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
@@ -79,7 +80,7 @@ class WorkApiController extends Controller
     /**
      * Get artworks for the logged-in user.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function getUserArtworks(Request $request)
     {
@@ -96,7 +97,7 @@ class WorkApiController extends Controller
      * Show a specific work based on ID and user's team.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function show(Request $request, $id)
     {
@@ -122,7 +123,7 @@ class WorkApiController extends Controller
     /**
      * Create a new work.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function store(Request $request)
     {
@@ -207,7 +208,7 @@ class WorkApiController extends Controller
      * Update an existing work.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function update(Request $request, $id)
     {
@@ -261,7 +262,7 @@ class WorkApiController extends Controller
      * Delete a work.
      *
      * @param  int  $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function destroy(Request $request, $id)
     {

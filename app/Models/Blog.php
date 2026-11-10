@@ -16,7 +16,6 @@ class Blog extends Model
         'content',
     ];
 
-
     protected static function booted(): void
     {
         // A blog belongs to the team it was written for (the API lists them by team)

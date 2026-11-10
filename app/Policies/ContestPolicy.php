@@ -2,10 +2,9 @@
 
 namespace App\Policies;
 
-use App\Policies\Concerns\ChecksTeam;
 use App\Models\Contest;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use App\Policies\Concerns\ChecksTeam;
 
 class ContestPolicy
 {

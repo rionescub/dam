@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\Work;
-use App\Models\Score;
-use App\Models\Contest;
-use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Models\Contest;
+use App\Models\Score;
+use App\Models\Work;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ScoreApiController extends Controller
 {
@@ -20,7 +21,7 @@ class ScoreApiController extends Controller
     /**
      * Get a list of scores based on the user's role and team.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
@@ -54,7 +55,7 @@ class ScoreApiController extends Controller
      * Get the current user's scores for a work.
      *
      * @param  int  $id  Work ID
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function show(Request $request, $id)
     {
@@ -76,8 +77,7 @@ class ScoreApiController extends Controller
     /**
      * Create a new score (judges only).
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function store(Request $request)
     {
@@ -155,9 +155,8 @@ class ScoreApiController extends Controller
     /**
      * Update an existing score by score ID (must belong to same user/work/contest window).
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id  Score ID
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function update(Request $request, $id)
     {
@@ -201,9 +200,8 @@ class ScoreApiController extends Controller
     /**
      * Finalize a score for a work by the current user (work ID).
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id  Work ID
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function finalize(Request $request, $id)
     {
