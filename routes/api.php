@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\BlogApiController;
 use App\Http\Controllers\Api\ContactApiController;
 use App\Http\Controllers\Api\TeamApiController;
 use App\Http\Controllers\Api\UserApiController;
+use App\Http\Controllers\Api\ImpersonationApiController;
+use App\Http\Middleware\ImpersonationIsReadOnly;
 use App\Http\Controllers\Api\WorkApiController;
 use App\Http\Controllers\Api\ScoreApiController;
 use App\Http\Controllers\Api\ContestApiController;
@@ -16,8 +18,10 @@ use App\Http\Controllers\Api\GalleryApiController;
 use App\Http\Controllers\Api\SponsorsApiController;
 use App\Http\Controllers\Api\TestimonialsApiController;
 
-Route::middleware('api')->group(function () {
+Route::middleware(['api', ImpersonationIsReadOnly::class])->group(function () {
     Route::post('/login', [UserApiController::class, 'login']);
+    Route::post('/impersonate', [ImpersonationApiController::class, 'start'])->middleware('throttle:10,1');
+    Route::post('/impersonate/stop', [ImpersonationApiController::class, 'stop'])->middleware('auth:sanctum');
     Route::post('/logout', [UserApiController::class, 'logout'])->middleware('auth:sanctum');
     Route::get('/user', [UserApiController::class, 'user'])->middleware('auth:sanctum');
     Route::post('/register', [UserApiController::class, 'register']);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\Impersonation;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +77,12 @@ class UserApiController extends Controller
     public function logout(Request $request)
     {
         $user = $request->user();
-        if ($user) {
+        $token = $user?->currentAccessToken();
+
+        if ($token && app(Impersonation::class)->isImpersonating($token)) {
+            // An admin leaving a user's view must not log the user out everywhere
+            app(Impersonation::class)->stop($token, $request->ip());
+        } elseif ($user) {
             $user->tokens()->delete(); // Ensure all tokens are cleared
         }
         return response()->json(['message' => 'Logged out'], 200);
@@ -91,7 +97,12 @@ class UserApiController extends Controller
             return response()->json(['error' => 'Unauthenticated'], 401);
         }
 
-        return response()->json($request->user()->load('currentTeam'));
+        $user = $request->user()->load('currentTeam');
+        $admin = app(Impersonation::class)->impersonatorOf($user->currentAccessToken());
+
+        return response()->json(array_merge($user->toArray(), [
+            'impersonated_by' => $admin ? ImpersonationApiController::admin($admin) : null,
+        ]));
     }
 
     // View user profile

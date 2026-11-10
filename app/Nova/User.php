@@ -14,6 +14,9 @@ use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Actions\ExportAsCsv;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Laravel\Nova\Http\Requests\ActionRequest;
+use App\Nova\Actions\ViewFrontEndAsUser;
+use App\Services\Impersonation;
 
 class User extends Resource
 {
@@ -201,6 +204,18 @@ class User extends Resource
                     'verified'      => $model->email_verified_at ? 'yes' : 'no',
                 ];
             }),
+            ViewFrontEndAsUser::make()
+                ->sole()
+                ->canSee(function (NovaRequest $request) {
+                    // Running the action resolves it without a user; canRun checks that one
+                    if ($request instanceof ActionRequest) {
+                        return $request->user()->is_admin();
+                    }
+
+                    return $this->resource->exists
+                        && app(Impersonation::class)->canImpersonate($request->user(), $this->resource);
+                })
+                ->canRun(fn (NovaRequest $request, $user) => app(Impersonation::class)->canImpersonate($request->user(), $user)),
         ];
     }
 }

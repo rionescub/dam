@@ -56,6 +56,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // dam-fe, the public site (used to open it from Nova, e.g. "View front end as this user")
+    'frontend_url' => env('FRONTEND_URL', 'https://danubeartmaster.eu'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
