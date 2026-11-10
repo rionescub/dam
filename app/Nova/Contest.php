@@ -20,6 +20,7 @@ use App\Nova\Filters\ContestTypeFilter;
 use App\Nova\Metrics\FinishingContests;
 use Laravel\Nova\Actions\ExportAsCsv;
 use Laravel\Nova\Http\Requests\ActionRequest;
+use App\Nova\Actions\DuplicateContestForNewYear;
 use App\Nova\Actions\SendToInternationalContest;
 use App\Services\InternationalContestSender;
 
@@ -47,7 +48,13 @@ class Contest extends Resource
                 ->rules('required', 'max:255'),
 
             Date::make('Start Date')
-                ->rules('required',)
+                ->rules('required')
+                // A contest with works can't be re-dated into another year
+                ->updateRules(fn () => [function ($attribute, $value, $fail) {
+                    if ($reason = $this->resource->yearChangeBlockedReason($value)) {
+                        $fail($reason);
+                    }
+                }])
                 ->sortable(),
 
             Date::make('End Date')
@@ -160,6 +167,10 @@ class Contest extends Resource
                     ];
                 }
             ),
+            DuplicateContestForNewYear::make()
+                ->sole()
+                ->canSee(fn (NovaRequest $request) => $request->user()->is_admin())
+                ->canRun(fn (NovaRequest $request, $contest) => $request->user()->is_admin()),
             SendToInternationalContest::make()
                 ->sole()
                 ->canSee(function (NovaRequest $request) {

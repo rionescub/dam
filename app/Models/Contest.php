@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Scopes\CurrentTeam;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -99,6 +100,34 @@ class Contest extends Model
             ->orderByDesc('jury_date')
             ->orderByDesc('id')
             ->first();
+    }
+
+    /**
+     * Why this contest's start date can't move to the year of $newStartDate,
+     * or null if it can. A contest that already has works belongs to its
+     * year: re-dating it mixes two years' works (see "Duplicate for new year").
+     */
+    public function yearChangeBlockedReason($newStartDate): ?string
+    {
+        if (! $this->exists || $this->start_date === null || blank($newStartDate)) {
+            return null;
+        }
+
+        $oldYear = $this->start_date->year;
+        $newYear = Carbon::parse($newStartDate)->year;
+
+        if ($oldYear === $newYear) {
+            return null;
+        }
+
+        $works = $this->works()->count();
+
+        if ($works === 0) {
+            return null;
+        }
+
+        return "This contest already has {$works} works from {$oldYear}. "
+            ."Use \"Duplicate for new year\" to create the {$newYear} contest instead of changing this one's dates.";
     }
 
     public function team()
