@@ -4,6 +4,7 @@ namespace App\Nova;
 
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
@@ -35,6 +36,21 @@ class User extends Resource
     public function title()
     {
         return "{$this->first_name} {$this->last_name}";
+    }
+
+    /** The roles the current user may give; only superadmins may give "superadmin". */
+    public static function roleOptions(NovaRequest $request): array
+    {
+        $roles = [
+            'admin'      => 'Admin',
+            'organizer'  => 'Organizer',
+            'judge'      => 'Judge',
+            'teacher'    => 'Teacher',
+            'contestant' => 'Contestant',
+            'user'       => 'User',
+        ];
+
+        return $request->user()?->is_super_admin() ? ['superadmin' => 'Superadmin'] + $roles : $roles;
     }
 
     public static function indexQuery(NovaRequest $request, $query)
@@ -78,17 +94,11 @@ class User extends Resource
                 ->rules('required', 'max:255'),
 
             Select::make('Role')
-                ->options([
-                    'admin'      => 'Admin',
-                    'organizer'  => 'Organizer',
-                    'judge'      => 'Judge',
-                    'teacher'    => 'Teacher',
-                    'contestant' => 'Contestant',
-                    'user'       => 'User',
-                ])
+                ->options(self::roleOptions($request))
                 ->displayUsingLabels()
                 ->sortable()
-                ->rules('required'),
+                // Nova doesn't check a Select's value: without this, an admin could send "superadmin"
+                ->rules('required', Rule::in(array_keys(self::roleOptions($request)))),
 
             Text::make('Email')
                 ->sortable()
