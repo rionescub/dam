@@ -21,6 +21,14 @@ class AuditTeamSettingsCommandTest extends TestCase
     {
         parent::setUp();
 
+        // The tests drop the unique (team_id, key) index to recreate the old
+        // duplicates. SQLite rolls that back with the test transaction; on MySQL
+        // the index backs a foreign key and the schema change commits the
+        // transaction, so they only run on SQLite (as in CI).
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Changes the schema, which only SQLite rolls back with the test transaction.');
+        }
+
         $this->romania = Team::factory()->create(['name' => 'Romania', 'link' => 'ro']);
         $this->hungary = Team::factory()->create(['name' => 'Hungary', 'link' => 'hu']);
     }
