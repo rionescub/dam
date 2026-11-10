@@ -2,7 +2,6 @@
 
 namespace App\Http;
 
-use Illuminate\Support\Facades\Schedule;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
 
 class Kernel extends HttpKernel
@@ -14,18 +13,6 @@ class Kernel extends HttpKernel
      *
      * @var array
      */
-
-    protected function schedule(Schedule $schedule)
-    {
-        $schedule->command('contest:update-results')->dailyAt('05:00');
-        $schedule->command('contest:add-to-parent')->daily();
-        $schedule->command('contest:notify-end')->dailyAt('23:59');
-        $schedule->command('contest:notify-new')->dailyAt('08:00');
-    }
-
-    protected $commands = [
-        \App\Console\Commands\UpdateContestResults::class,
-    ];
 
     protected $middleware = [
         // Default global middleware for Laravel
