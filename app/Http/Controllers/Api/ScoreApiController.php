@@ -46,7 +46,7 @@ class ScoreApiController extends Controller
     }
 
     /**
-     * Get an individual score by ID.
+     * Get the current user's scores for a work.
      *
      * @param  int  $id  Work ID
      * @return \Illuminate\Http\JsonResponse
@@ -60,13 +60,10 @@ class ScoreApiController extends Controller
             $query->where('team_id', $teamId);
         })->findOrFail($id);
 
+        // Only the caller's own scores, so a work not scored yet is an empty list.
         $scores = Score::where('work_id', $work->id)
             ->where('user_id', $user->id)
             ->get();
-
-        if ($user->role !== 'admin' && $scores->pluck('user_id')->doesntContain($user->id)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
 
         return response()->json($scores);
     }
