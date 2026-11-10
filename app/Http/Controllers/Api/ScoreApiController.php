@@ -11,6 +11,12 @@ use App\Http\Controllers\Controller;
 
 class ScoreApiController extends Controller
 {
+    /** The three criteria a judge scores. */
+    protected const CRITERIA = ['creativity_score', 'link_score', 'aesthetic_score'];
+
+    /** Judges score each criterion 1-10; 0 is stored for "not scored yet". */
+    protected const SCORE_RULE = 'required|integer|min:1|max:10';
+
     /**
      * Get a list of scores based on the user's role and team.
      *
@@ -85,12 +91,8 @@ class ScoreApiController extends Controller
 
         $request->validate([
             'work_id' => 'required|exists:works,id',
-        ]);
-
-        $request->validate([
-            'creativity_score' => 'nullable|numeric|min:0|max:10',
-            'link_score' => 'nullable|numeric|min:0|max:10',
-            'aesthetic_score' => 'nullable|numeric|min:0|max:10',
+            'attribute' => 'required|string|in:'.implode(',', self::CRITERIA),
+            'score' => self::SCORE_RULE,
         ]);
 
         $attribute = $request->input('attribute');
@@ -105,8 +107,6 @@ class ScoreApiController extends Controller
             return response()->json(['message' => 'Judging is only allowed from the jury date (inclusive) until the ceremony date (inclusive).'], 403);
         }
 
-        $allowed = ['creativity_score', 'link_score', 'aesthetic_score'];
-
         // Two quick clicks can both find no score and both insert one. The
         // unique index on (work_id, user_id) rejects the second insert, which
         // then retries on the row the first one created.
@@ -117,9 +117,7 @@ class ScoreApiController extends Controller
                 return response()->json(['message' => 'Score has already been finalized and cannot be changed.'], 403);
             }
 
-            if ($attribute && in_array($attribute, $allowed)) {
-                $score->$attribute = $val;
-            }
+            $score->$attribute = $val;
 
             try {
                 $score->save();
@@ -169,8 +167,8 @@ class ScoreApiController extends Controller
 
         $request->validate([
             'work_id' => 'required|exists:works,id',
-            'score' => 'required|numeric|min:0|max:10',
-            'attribute' => 'required|string|in:creativity_score,link_score,aesthetic_score',
+            'score' => self::SCORE_RULE,
+            'attribute' => 'required|string|in:'.implode(',', self::CRITERIA),
         ]);
 
         $work = Work::with('contest')->findOrFail($request->work_id);
