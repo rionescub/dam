@@ -34,8 +34,7 @@ class WorkApiController extends Controller
         } elseif ($user->role === 'judge') {
 
             $contests = Contest::where('team_id', $user->current_team_id)
-                ->where('end_date', '<', Carbon::now())
-                ->where('ceremony_date', '>=', Carbon::now())
+                ->judgingOpen()
                 ->firstOrFail();
 
 

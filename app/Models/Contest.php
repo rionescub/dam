@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Scopes\CurrentTeam;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -36,6 +38,30 @@ class Contest extends Model
     protected static function booted()
     {
         static::addGlobalScope(new CurrentTeam);
+    }
+
+    /**
+     * Judges can score from the start of the jury day until the end of the
+     * ceremony day, whatever time of day the two dates are stored with.
+     */
+    public function isJudgingOpen(?CarbonInterface $at = null): bool
+    {
+        $at ??= now();
+
+        return $this->jury_date !== null
+            && $this->ceremony_date !== null
+            && $at->gte($this->jury_date->copy()->startOfDay())
+            && $at->lte($this->ceremony_date->copy()->endOfDay());
+    }
+
+    /**
+     * Contests whose judging window (see isJudgingOpen) includes now.
+     */
+    public function scopeJudgingOpen(Builder $query): Builder
+    {
+        return $query
+            ->where('jury_date', '<=', now()->endOfDay())
+            ->where('ceremony_date', '>=', now()->startOfDay());
     }
 
     public function team()

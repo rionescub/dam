@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use Carbon\Carbon;
 use App\Models\Work;
 use App\Models\Score;
 use App\Models\Contest;
@@ -23,8 +22,7 @@ class ScoreApiController extends Controller
 
         if ($user->role === 'judge') {
             $contest = Contest::where('team_id', $teamId)
-                ->where('jury_date', '<=', Carbon::now())
-                ->where('ceremony_date', '>=', Carbon::now())
+                ->judgingOpen()
                 ->first();
 
             $works = $contest
@@ -105,8 +103,7 @@ class ScoreApiController extends Controller
             return response()->json(['message' => 'User not allowed to rate works in contest'], 403);
         }
 
-        $now = Carbon::now();
-        if ($now->lt(Carbon::parse($work->contest->jury_date)) || $now->gt(Carbon::parse($work->contest->ceremony_date))) {
+        if (! $work->contest->isJudgingOpen()) {
             return response()->json(['message' => 'Judging is only allowed from the jury date (inclusive) until the ceremony date (inclusive).'], 403);
         }
 
@@ -166,8 +163,7 @@ class ScoreApiController extends Controller
             return response()->json(['message' => 'Score has already been finalized and cannot be changed.'], 403);
         }
 
-        $now = Carbon::now();
-        if ($now->lt(Carbon::parse($work->contest->jury_date)) || $now->gt(Carbon::parse($work->contest->ceremony_date))) {
+        if (! $work->contest->isJudgingOpen()) {
             return response()->json(['message' => 'Judging is only allowed from the jury date (inclusive) until the ceremony date (inclusive).'], 403);
         }
 
@@ -197,8 +193,7 @@ class ScoreApiController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        $now = Carbon::now();
-        if ($now->lt(Carbon::parse($work->contest->jury_date)) || $now->gt(Carbon::parse($work->contest->ceremony_date))) {
+        if (! $work->contest->isJudgingOpen()) {
             return response()->json(['message' => 'Finalization is only allowed between the jury date and ceremony date.'], 403);
         }
 
