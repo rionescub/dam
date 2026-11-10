@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Scopes\ContestTeam;
+use App\Scopes\WorkVisibleToTeam;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -36,7 +36,7 @@ class Work extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new ContestTeam());
+        static::addGlobalScope(new WorkVisibleToTeam());
 
         static::deleting(function ($work) {
             $work->details()->delete();
@@ -66,6 +66,6 @@ class Work extends Model
     /** The national work this one was cloned from by the international send; it belongs to another team. */
     public function sourceWork()
     {
-        return $this->belongsTo(Work::class, 'source_work_id')->withoutGlobalScope(ContestTeam::class)->withTrashed();
+        return $this->belongsTo(Work::class, 'source_work_id')->withoutGlobalScope(WorkVisibleToTeam::class)->withTrashed();
     }
 }

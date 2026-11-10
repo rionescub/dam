@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Scopes\WorkTeam;
+use App\Scopes\WorkDetailsVisibleToTeam;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -32,7 +32,7 @@ class WorkDetails extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new WorkTeam());
+        static::addGlobalScope(new WorkDetailsVisibleToTeam());
     }
 
     public function work()

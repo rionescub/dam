@@ -8,6 +8,7 @@ use App\Models\Team;
 use App\Models\Work;
 use App\Models\WorkDetails;
 use App\Scopes\ContestTeam;
+use App\Scopes\WorkVisibleToTeam;
 use App\Scopes\CurrentTeam;
 use App\Scopes\WorkTeam;
 use Illuminate\Database\Eloquent\Builder;
@@ -81,7 +82,7 @@ class InternationalContestSender
      */
     public function winners(Contest $contest): Collection
     {
-        return Work::withoutGlobalScope(ContestTeam::class)
+        return Work::withoutGlobalScope(WorkVisibleToTeam::class)
             ->with(['details' => fn ($query) => $query->withoutGlobalScope(WorkTeam::class)])
             ->where('contest_id', $contest->id)
             ->where('rank', 1)
@@ -96,7 +97,7 @@ class InternationalContestSender
      */
     public function unsentWinners(Contest $contest, Contest $target): Collection
     {
-        $sent = Work::withoutGlobalScope(ContestTeam::class)
+        $sent = Work::withoutGlobalScope(WorkVisibleToTeam::class)
             ->withTrashed()
             ->where('contest_id', $target->id)
             ->whereNotNull('source_work_id')

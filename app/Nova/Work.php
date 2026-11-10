@@ -7,6 +7,7 @@ use App\Nova\Filters\ContestFilter;
 use App\Nova\Filters\ContestYearFilter;
 use App\Nova\Filters\SentFromContestFilter;
 use App\Scopes\CurrentTeam;
+use App\Scopes\WorkVisibleToTeam;
 use App\Nova\Filters\WorkDetailsFilter;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Nova\Actions\ExportAsCsv;
@@ -30,32 +31,30 @@ class Work extends Resource
 
     public static function indexQuery(NovaRequest $request, $query)
     {
-        $query->with(['contest', 'user', 'details', 'sourceWork.contest' => fn ($query) => $query->withoutGlobalScope(CurrentTeam::class)]);
+        // The international copies' contest belongs to the EN team: load it anyway for its name
+        $query->with([
+            'contest' => fn ($query) => $query->withoutGlobalScope(CurrentTeam::class),
+            'user',
+            'details',
+            'sourceWork.contest' => fn ($query) => $query->withoutGlobalScope(CurrentTeam::class),
+        ]);
 
-        $user = $request->user();
-
-        if (!$user->is_admin()) {
-            $query->whereHas('contest', function ($contestQuery) use ($user) {
-                $contestQuery->where('team_id', $user->current_team_id);
-            });
-        }
-
-        return $query;
+        return self::visibleTo($request, $query);
     }
 
     public static function detailQuery(NovaRequest $request, $query)
     {
-        $query->with(['contest', 'user', 'details']);
+        $query->with(['contest' => fn ($query) => $query->withoutGlobalScope(CurrentTeam::class), 'user', 'details']);
 
+        return self::visibleTo($request, $query);
+    }
+
+    /** Same rule as the Work model's scope, for organizers too. */
+    protected static function visibleTo(NovaRequest $request, $query)
+    {
         $user = $request->user();
 
-        if (!$user->is_admin()) {
-            $query->whereHas('contest', function ($contestQuery) use ($user) {
-                $contestQuery->where('team_id', $user->current_team_id);
-            });
-        }
-
-        return $query;
+        return $user->is_super_admin() ? $query : WorkVisibleToTeam::constrain($query, $user);
     }
 
 
@@ -159,7 +158,11 @@ class Work extends Resource
 
             BelongsTo::make('Contest')
                 ->sortable()
-                ->rules('required'),
+                ->rules('required')
+                // An international copy's contest is the EN team's: show its name, don't link to it
+                ->viewable(! $request->user()
+                    || $request->user()->is_super_admin()
+                    || (int) optional($this->resource->contest)->team_id === (int) $request->user()->current_team_id),
 
             BelongsTo::make('User', 'user', User::class)
                 ->sortable()
