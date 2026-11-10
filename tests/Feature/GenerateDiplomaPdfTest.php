@@ -60,7 +60,8 @@ class GenerateDiplomaPdfTest extends TestCase
         $this->assertSame("diploma_{$this->diploma->id}.pdf", $response['name']);
 
         $pdf = $this->get($response['download'])->assertOk();
-        $this->assertStringStartsWith('%PDF', file_get_contents($pdf->baseResponse->getFile()->getPathname()));
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        $pdf->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_the_route_refuses_another_teams_diploma(): void

@@ -10,6 +10,7 @@ use App\Models\Work;
 use App\Models\WorkDetails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -85,7 +86,10 @@ class DiplomaDownloadTest extends TestCase
             ->get("/api/diplomas/{$this->diploma->id}/download");
 
         $response->assertOk();
-        $this->assertStringStartsWith('%PDF', file_get_contents($response->baseResponse->getFile()->getPathname()));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $response->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('attachment; filename=diploma_', $response->headers->get('content-disposition'));
+        $this->assertSame([], Storage::disk('public')->allFiles('diplomas'), 'nothing is written to the public disk');
     }
 
     public function test_other_users_cannot_download_the_diploma(): void
