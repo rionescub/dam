@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Team;
-use App\Models\Work;
 use App\Models\Gallery;
-use App\Models\Contest;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
@@ -31,26 +29,9 @@ class GalleryApiController extends Controller
                 ];
             });
 
-        // Include years that only have works flagged "view on front" but no
-        // manually curated Gallery row yet, so a contest year never silently
-        // disappears from the gallery just because nobody added a Gallery entry.
-        $contestIds = Contest::where('team_id', $team->id)->pluck('id');
-
-        $workItems = Work::with(['details', 'contest'])
-            ->whereIn('contest_id', $contestIds)
-            ->where('view_on_front', 1)
-            ->get()
-            ->map(function ($work) {
-                return [
-                    'title' => $work->name,
-                    'year' => $work->contest?->start_date?->year,
-                    'contestant' => $work->details?->full_name,
-                    'image' => $work->file_path,
-                ];
-            })
-            ->filter(fn ($item) => $item['year'] !== null);
-
-        $galleries = $galleryItems->concat($workItems)
+        // Works flagged "view on front" come from /api/works-front only, grouped
+        // by their contest's year in dam-fe; adding them here showed them twice.
+        $galleries = $galleryItems
             ->groupBy('year')
             ->map(function ($items, $year) {
                 return [
