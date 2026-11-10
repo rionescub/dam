@@ -30,6 +30,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Check the code style
+        run: ./vendor/bin/pint --test
+
       # phpunit.xml runs the tests on an in-memory SQLite database
       - name: Run the tests
         run: php artisan test
