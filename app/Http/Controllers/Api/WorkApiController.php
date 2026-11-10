@@ -265,14 +265,9 @@ class WorkApiController extends Controller
      */
     public function destroy(Request $request, $id)
     {
-        $user = $request->user();
-        $teamId = $user->current_team_id;
-
-        $work = Work::findOrFail($id);
-
-        if ($work->user_id !== $user->id && $user->role !== 'judge') {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        // Only the participant who submitted it; judges used to be able to delete
+        // any work of their team. Admins delete in Nova (WorkPolicy).
+        $work = Work::where('user_id', $request->user()->id)->findOrFail($id);
 
         $work->delete(); // Soft delete
 
