@@ -21,6 +21,8 @@ use App\Nova\Metrics\FinishingContests;
 use Laravel\Nova\Actions\ExportAsCsv;
 use Laravel\Nova\Http\Requests\ActionRequest;
 use App\Nova\Actions\DuplicateContestForNewYear;
+use App\Nova\Actions\RecalculateResults;
+use App\Services\ContestResultsCalculator;
 use App\Nova\Actions\SendToInternationalContest;
 use App\Services\InternationalContestSender;
 
@@ -167,6 +169,23 @@ class Contest extends Resource
                     ];
                 }
             ),
+            RecalculateResults::make()
+                ->sole()
+                ->confirmText(RecalculateResults::confirmTextFor(
+                    $this->resource->exists ? app(ContestResultsCalculator::class)->unfinalizedScoreCount($this->resource) : 0
+                ))
+                ->canSee(function (NovaRequest $request) {
+                    // Running the action resolves it without a contest; canRun checks that one
+                    if ($request instanceof ActionRequest) {
+                        return $request->user()->is_admin();
+                    }
+
+                    return $request->user()->is_admin()
+                        && $this->resource->exists
+                        && app(ContestResultsCalculator::class)->canRecalculate($this->resource);
+                })
+                ->canRun(fn (NovaRequest $request, $contest) => $request->user()->is_admin()
+                    && app(ContestResultsCalculator::class)->canRecalculate($contest)),
             DuplicateContestForNewYear::make()
                 ->sole()
                 ->canSee(fn (NovaRequest $request) => $request->user()->is_admin())

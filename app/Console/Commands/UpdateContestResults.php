@@ -4,12 +4,9 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\Contest;
-use App\Models\Work;
-use App\Models\Score;
-use App\Models\Diploma;
 use App\Models\Team;
+use App\Services\ContestResultsCalculator;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Log;
 
 class UpdateContestResults extends Command
 {
@@ -25,7 +22,7 @@ class UpdateContestResults extends Command
 
     public function handle()
     {
-        $query = Contest::with(['works.scores', 'works.details']);
+        $query = Contest::query();
 
         if ($this->option('team') !== null) {
             $team = Team::where('link', $this->option('team'))->first();
@@ -53,69 +50,12 @@ class UpdateContestResults extends Command
             return self::SUCCESS;
         }
 
+        $calculator = app(ContestResultsCalculator::class);
+
         foreach ($contests as $contest) {
             $this->line("Processing contest #{$contest->id}: {$contest->name}");
 
-            $works = $contest->works()->withoutTrashed()->get();
-
-            foreach ($works as $work) {
-                $totalScore = $work->scores()->sum('total_score') ?: 3;
-                $work->total_score = $totalScore;
-                $work->save();
-            }
-
-            $worksGrouped = $works->groupBy([
-                function ($work) {
-                    return optional($work->details)->type ?? 'undefined';
-                },
-                function ($work) {
-                    return optional($work->details)->age_group ?? 'undefined';
-                },
-            ]);
-
-            foreach ($worksGrouped as $type => $groupedByAgeGroup) {
-                foreach ($groupedByAgeGroup as $ageGroup => $groupedWorks) {
-                    Log::info('Ranking group', [
-                        'contest_id' => $contest->id,
-                        'type' => $type,
-                        'age_group' => $ageGroup,
-                        'works_count' => $groupedWorks->count(),
-                        'work_ids' => $groupedWorks->pluck('id'),
-                        'scores' => $groupedWorks->pluck('total_score', 'id'),
-                    ]);
-
-                    $rankedWorks = $groupedWorks->sortByDesc('total_score')->values();
-                    $previousScore = null;
-                    $previousRank = 0;
-
-                    // Equal scores share a rank and the next one skips ahead (30, 30, 20 → 1, 1, 3)
-                    foreach ($rankedWorks as $index => $work) {
-                        $work->rank = $work->total_score === $previousScore ? $previousRank : $index + 1;
-                        $previousScore = $work->total_score;
-                        $previousRank = $work->rank;
-                        $work->save();
-                        Log::info('Assigned rank', [
-                            'work_id' => $work->id,
-                            'rank' => $work->rank,
-                            'total_score' => $work->total_score,
-                            'type' => $type,
-                            'age_group' => $ageGroup,
-                        ]);
-                    }
-                }
-            }
-
-            foreach ($works as $work) {
-                Diploma::updateOrCreate(
-                    [
-                        'user_id'     => $work->user_id,
-                        'contest_id'  => $contest->id,
-                        'work_id'     => $work->id,
-                        'description' => $contest->description,
-                    ],
-                    []
-                );
-            }
+            $calculator->calculate($contest);
         }
 
         $this->info('Contest results updated successfully.');
