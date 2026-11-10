@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Mail\WorkConfirmationMail;
+use App\Models\Contest;
 use App\Models\Team;
 use App\Models\Work;
-use App\Models\Contest;
 use App\Models\WorkDetails;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 
 class WorkApiController extends Controller
 {
@@ -44,15 +43,15 @@ class WorkApiController extends Controller
                 ->with('details')
                 ->paginate($perPage);
         }
+
         return response()->json($works);
     }
-
 
     public function getFrontWorks(Request $request)
     {
         $team = Team::where('link', $request->link)->first();
 
-        if (!$team) {
+        if (! $team) {
             return response()->json(['error' => 'Team not found'], 404);
         }
 
@@ -110,7 +109,7 @@ class WorkApiController extends Controller
             $contests = Contest::where('team_id', $user->current_team_id)
                 ->pluck('id');
 
-            if (!in_array($work->contest_id, $contests->toArray())) {
+            if (! in_array($work->contest_id, $contests->toArray())) {
                 return response()->json(['message' => 'Unauthorized'], 403);
             }
         } elseif ($user->role !== 'admin' && $work->user_id !== $user->id) {
@@ -123,7 +122,6 @@ class WorkApiController extends Controller
     /**
      * Create a new work.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\JsonResponse
      */
     public function store(Request $request)
@@ -139,7 +137,7 @@ class WorkApiController extends Controller
             'file' => 'nullable|file|mimes:jpg,jpeg,png,pdf,webp|max:16384',
             'video_url' => [
                 'nullable',
-                'regex:/^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be|vimeo\.com|dropbox\.com|drive\.google\.com)\/.+$/'
+                'regex:/^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be|vimeo\.com|dropbox\.com|drive\.google\.com)\/.+$/',
             ],
             'age_group' => 'required|string|max:20',
             'full_name' => 'required|string|max:255',
@@ -162,7 +160,7 @@ class WorkApiController extends Controller
         }
 
         // Save work details in the Work model
-        $work = new Work();
+        $work = new Work;
         $work->name = $request->title;
         $work->title_en = $request->title_en;
         $work->description = $request->description;
@@ -173,7 +171,7 @@ class WorkApiController extends Controller
         // Handle file upload
         if ($request->hasFile('file') && $request->file('file')->isValid()) {
             // public disk => dirs 0755, files 0644 (readable by the web server)
-            $work->file_path = $request->file('file')->store('works/' . $request->contest_id, 'public');
+            $work->file_path = $request->file('file')->store('works/'.$request->contest_id, 'public');
         }
 
         // Save the video URL if provided
@@ -184,7 +182,7 @@ class WorkApiController extends Controller
         $work->save();
 
         // Save the work details in the WorkDetails model
-        $workDetails = new WorkDetails();
+        $workDetails = new WorkDetails;
         $workDetails->work_id = $work->id;
         $workDetails->full_name = $request->full_name;
         $workDetails->age_group = $request->age_group;
@@ -208,7 +206,6 @@ class WorkApiController extends Controller
     /**
      * Update an existing work.
      *
-     * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
      * @return \Illuminate\Http\JsonResponse
      */
@@ -222,7 +219,7 @@ class WorkApiController extends Controller
             'file' => 'nullable|file|mimes:jpg,jpeg,png,pdf,webp|max:16384',
             'video_url' => [
                 'nullable',
-                'regex:/^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be|vimeo\.com|dropbox\.com|drive\.google\.com)\/.+$/'
+                'regex:/^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be|vimeo\.com|dropbox\.com|drive\.google\.com)\/.+$/',
             ],
         ]);
 
@@ -247,7 +244,7 @@ class WorkApiController extends Controller
         }
 
         if ($request->hasFile('file')) {
-            $work->file_path = $request->file('file')->store('works/' . $work->contest_id, 'public');
+            $work->file_path = $request->file('file')->store('works/'.$work->contest_id, 'public');
         }
 
         // Update video URL if provided
