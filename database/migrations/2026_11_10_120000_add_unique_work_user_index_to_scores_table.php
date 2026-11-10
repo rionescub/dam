@@ -31,7 +31,17 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('scores', function (Blueprint $table) {
+        // MySQL drops its own index for the work_id foreign key once the unique
+        // index covers work_id, so the key needs another one before dropping it.
+        $workIdIndexed = collect(Schema::getIndexes('scores'))
+            ->contains(fn ($index) => ($index['columns'][0] ?? null) === 'work_id'
+                && $index['name'] !== 'scores_work_id_user_id_unique');
+
+        Schema::table('scores', function (Blueprint $table) use ($workIdIndexed) {
+            if (! $workIdIndexed) {
+                $table->index('work_id');
+            }
+
             $table->dropUnique(['work_id', 'user_id']);
         });
     }
