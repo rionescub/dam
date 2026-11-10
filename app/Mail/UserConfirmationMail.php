@@ -48,6 +48,8 @@ class UserConfirmationMail extends Mailable
             'hu' => 'emails.user_confirmation_hu',
             'sl' => 'emails.user_confirmation_sl',
             'au' => 'emails.user_confirmation_au',
+            'de' => 'emails.user_confirmation_de',
+            'md' => 'emails.user_confirmation_md',
             'ua' => 'emails.user_confirmation_ua',
             'cz' => 'emails.user_confirmation_cz',
             'rs' => 'emails.user_confirmation_rs',

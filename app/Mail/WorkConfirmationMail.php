@@ -42,6 +42,7 @@ class WorkConfirmationMail extends Mailable
             'sl' => 'emails.work_confirmation_sl',
             'au' => 'emails.work_confirmation_au',
             'de' => 'emails.work_confirmation_de',
+            'md' => 'emails.work_confirmation_md',
             'ua' => 'emails.work_confirmation_ua',
             'cz' => 'emails.work_confirmation_cz',
             'rs' => 'emails.work_confirmation_rs',
