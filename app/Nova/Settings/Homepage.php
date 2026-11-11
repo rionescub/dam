@@ -34,4 +34,5 @@ return array_map(function ($setting) {
     ['testimonial_description', 'Testimonial Description', Textarea::class],
     ['cookie_policy_link', 'Cookie Link', Text::class],
     ['cookies_text', 'Cookies Text', Textarea::class],
+    ['cookies_close', 'Cookies Close Button', Text::class],
 ]);

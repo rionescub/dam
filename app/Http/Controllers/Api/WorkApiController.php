@@ -86,8 +86,14 @@ class WorkApiController extends Controller
     {
         $user = $request->user();
 
+        // The contest's name, shown under each work on the profile page. The
+        // user's own works may sit in another team's contest (international
+        // copies), so the team scope does not apply to this name.
         $artworks = Work::where('user_id', $user->id)
-            ->with('details')
+            ->with([
+                'details',
+                'contest' => fn ($query) => $query->withoutGlobalScopes()->select('id', 'name'),
+            ])
             ->get();
 
         return response()->json($artworks);

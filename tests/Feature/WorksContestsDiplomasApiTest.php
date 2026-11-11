@@ -117,7 +117,8 @@ class WorksContestsDiplomasApiTest extends TestCase
         $this->actingAs($this->participant)->getJson("/api/works/{$other->id}")->assertForbidden();
 
         $this->actingAs($this->participant)->getJson('/api/user/artworks')
-            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $own->id);
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $own->id)
+            ->assertJsonPath('0.contest.name', $this->contest->name);
 
         $this->actingAs($this->participant)->getJson('/api/works')
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $own->id);
