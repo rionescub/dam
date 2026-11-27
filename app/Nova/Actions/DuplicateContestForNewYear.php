@@ -3,6 +3,7 @@
 namespace App\Nova\Actions;
 
 use App\Models\Contest;
+use App\Scopes\CurrentTeam;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Laravel\Nova\Actions\Action;
@@ -29,7 +30,9 @@ class DuplicateContestForNewYear extends Action
         $name = self::nextYearName($contest);
         $startDate = $contest->start_date->copy()->addYear();
 
-        $exists = Contest::withoutGlobalScopes()
+        // Only the team scope goes (the team is matched below); deleted
+        // contests stay out, so deleting a wrong copy allows a new one
+        $exists = Contest::withoutGlobalScope(CurrentTeam::class)
             ->where('team_id', $contest->team_id)
             ->where('name', $name)
             ->whereYear('start_date', $startDate->year)

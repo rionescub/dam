@@ -134,6 +134,19 @@ class ContestNewYearTest extends TestCase
         $this->assertSame(1, Contest::where('name', 'Postani Donavski umetnik 2026')->count());
     }
 
+    public function test_a_deleted_copy_does_not_block_a_new_one(): void
+    {
+        $this->actingAs($this->admin);
+        $action = new DuplicateContestForNewYear;
+        $action->handle(new ActionFields(collect(), collect()), collect([$this->contest]));
+        Contest::where('name', 'Postani Donavski umetnik 2026')->sole()->delete();
+
+        $response = $action->handle(new ActionFields(collect(), collect()), collect([$this->contest]));
+
+        $this->assertArrayHasKey('visit', $response);
+        $this->assertSame(1, Contest::where('name', 'Postani Donavski umetnik 2026')->count());
+    }
+
     public function test_a_name_without_a_year_gets_the_new_year_appended(): void
     {
         $this->contest->name = 'Danube Art Master';
