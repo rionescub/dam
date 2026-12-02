@@ -401,6 +401,26 @@ Wide lists (Work Details has 15 columns) overflow, and the horizontal scrollbar 
 - **Visual check 12-02** (seeded admin, dam_e2e with 75 works and two judges): every item above checked in Nova and dam-fe. Fixed on the way: the Works detail page repeated the participant fields that the Work Details panel shows; Excel and the Top 3 view sorted "12-18" before "6-11" (now youngest first, as on the rate page); the table height left the scrollbar 9 px below the window; "Contest Filter" label → "Contest". **Note #50:** Nova enters contest times in the server's time zone (UTC, shown next to the field), not the admin's: 18:00 typed is 20:00 in Romania (21:00 in summer). The help text says so.
 - **#52** `resources/css/nova-tables.css` (loaded with `Nova::style`): Nova lists scroll inside the screen, so the horizontal scrollbar is always visible, and the header row stays on top. Checked in a browser: the table ends inside an 800 px window.
 
+### Deploying #42–#52 (pushed 12-02: dam `985d962`, dam-fe `3d75f07`)
+
+1. **dam:**
+   ```bash
+   git pull
+   composer install --no-dev --optimize-autoloader
+   php artisan migrate --force        # contest dates get a time (end/ceremony → 23:59:59), works.thumbnail_path, contests.results_calculated_at
+   php artisan works:thumbnails       # thumbnails for works uploaded before
+   php artisan optimize:clear
+   ```
+2. **Cron for the scheduler** (#29), needed for the ranking every 15 minutes: `* * * * * cd /path/to/dam && php artisan schedule:run >> /dev/null 2>&1`. Check with `php artisan schedule:list` (should show `contest:update-results` `*/15 * * * *`).
+3. **dam-fe:** `git pull`, `npm ci`, `npm run build`, publish `dist/`.
+4. **Check in production:** a contest in Nova shows dates with a time and "UTC"; Works shows participant, email, thumbnails; "Top 3 per category" and "Export to Excel" work; as a judge, rate page → page 2 → an artwork → back stays on page 2.
+5. **Tell the organizers:** contest times are UTC, not local (Romania: 18:00 typed = 20:00 local, 21:00 in summer); 00:00 or 23:59 keeps the whole day. Repeated uploads are now caught; older ones can be found with the **Possible duplicates** filter on Works. Ask for concrete examples if a search or filter still fails (#44).
+6. **CI:** the GitHub "Tests" workflow fails at `composer install` (Nova download 403) until the repository secrets `NOVA_USERNAME` and `NOVA_LICENSE_KEY` are added.
+
+**Production log:**
+- 12-02 `php8.4 artisan works:thumbnails` on app.danubeartmaster.eu: **1517 thumbnails made, 30 skipped** (PDFs, or files missing / unreadable). The `libpng warning: iCCP: known incorrect sRGB profile` lines are harmless (some PNGs carry a broken colour profile; the thumbnail is made anyway). Skipped works show the original file on the rate page and "—" in Nova lists. To see which: `SELECT id, contest_id, file_path FROM works WHERE file_path IS NOT NULL AND thumbnail_path IS NULL AND deleted_at IS NULL;` (PDFs are expected; any image listed there has a missing or broken file).
+- Still to confirm: migration run, cron present, dam-fe built, the checks in step 4.
+
 ---
 
 ## Done
