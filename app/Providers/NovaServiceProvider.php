@@ -45,6 +45,9 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
         // Register settings when Nova is serving a request
         Nova::serving(function (ServingNova $event) {
             $this->register_settings();
+
+            // Wide lists scroll inside the screen (scrollbar always visible)
+            Nova::style('dam-tables', resource_path('css/nova-tables.css'));
         });
 
         Nova::footer(function ($request) {

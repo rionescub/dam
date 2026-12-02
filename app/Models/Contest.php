@@ -32,6 +32,7 @@ class Contest extends Model
             'end_date' => 'datetime',
             'jury_date' => 'datetime',
             'ceremony_date' => 'datetime',
+            'results_calculated_at' => 'datetime',
         ];
     }
 
@@ -41,8 +42,33 @@ class Contest extends Model
     }
 
     /**
-     * Participants can submit works from the start of the start day until the
-     * end of the end day, whatever time of day the two dates are stored with.
+     * When a window that ends on $date closes. A date stored at midnight
+     * (date only) means the whole day; any other time is exact.
+     */
+    public static function closesAt(?CarbonInterface $date): ?CarbonInterface
+    {
+        if ($date === null) {
+            return null;
+        }
+
+        return $date->format('H:i:s') === '00:00:00' ? $date->copy()->endOfDay() : $date->copy();
+    }
+
+    /** When submissions close: the exact end date and time, or the end of the end day. */
+    public function submissionsCloseAt(): ?CarbonInterface
+    {
+        return static::closesAt($this->end_date);
+    }
+
+    /** When judging closes and results can be calculated: the exact ceremony time, or the end of the ceremony day. */
+    public function judgingClosesAt(): ?CarbonInterface
+    {
+        return static::closesAt($this->ceremony_date);
+    }
+
+    /**
+     * Participants can submit works from the start date and time (a date
+     * only: the start of that day) until the end date and time (a date-only end date counts the whole day).
      */
     public function isSubmissionOpen(?CarbonInterface $at = null): bool
     {
@@ -50,8 +76,8 @@ class Contest extends Model
 
         return $this->start_date !== null
             && $this->end_date !== null
-            && $at->gte($this->start_date->copy()->startOfDay())
-            && $at->lte($this->end_date->copy()->endOfDay());
+            && $at->gte($this->start_date)
+            && $at->lte($this->submissionsCloseAt());
     }
 
     /**
@@ -60,13 +86,13 @@ class Contest extends Model
     public function scopeSubmissionOpen(Builder $query): Builder
     {
         return $query
-            ->where('start_date', '<=', now()->endOfDay())
-            ->where('end_date', '>=', now()->startOfDay());
+            ->where('start_date', '<=', now())
+            ->where(fn (Builder $query) => static::stillBefore($query, 'end_date'));
     }
 
     /**
-     * Judges can score from the start of the jury day until the end of the
-     * ceremony day, whatever time of day the two dates are stored with.
+     * Judges can score from the jury date and time (a date only: the start
+     * of that day) until the ceremony date and time (a date-only ceremony date counts the whole day).
      */
     public function isJudgingOpen(?CarbonInterface $at = null): bool
     {
@@ -74,8 +100,8 @@ class Contest extends Model
 
         return $this->jury_date !== null
             && $this->ceremony_date !== null
-            && $at->gte($this->jury_date->copy()->startOfDay())
-            && $at->lte($this->ceremony_date->copy()->endOfDay());
+            && $at->gte($this->jury_date)
+            && $at->lte($this->judgingClosesAt());
     }
 
     /**
@@ -84,8 +110,17 @@ class Contest extends Model
     public function scopeJudgingOpen(Builder $query): Builder
     {
         return $query
-            ->where('jury_date', '<=', now()->endOfDay())
-            ->where('ceremony_date', '>=', now()->startOfDay());
+            ->where('jury_date', '<=', now())
+            ->where(fn (Builder $query) => static::stillBefore($query, 'ceremony_date'));
+    }
+
+    /** $column hasn't passed: it is later than now, or it is today's date with no time (the whole day). */
+    protected static function stillBefore(Builder $query, string $column): Builder
+    {
+        return $query
+            ->where($column, '>=', now())
+            ->orWhere($column, today()->format('Y-m-d H:i:s'))
+            ->orWhere($column, today()->format('Y-m-d'));
     }
 
     /**

@@ -2,6 +2,8 @@
 
 namespace App\Nova;
 
+use App\Models\User;
+use App\Nova\Filters\CallbackFilter;
 use App\Nova\Filters\ContestFilter;
 use App\Nova\Filters\ContestYearFilter;
 use Laravel\Nova\Fields\BelongsTo;
@@ -67,6 +69,7 @@ class Score extends Resource
     public static $search = [
         'user.first_name',
         'user.last_name',
+        'user.email',
         'work.name',
         'id',
     ];
@@ -170,6 +173,16 @@ class Score extends Resource
         return [
             new ContestYearFilter(throughWork: true),
             new ContestFilter(throughWork: true),
+            new CallbackFilter('Judge', 'judge', function (NovaRequest $request) {
+                // Judges who scored something the admin can see (Score's team scope)
+                return User::whereIn('id', \App\Models\Score::query()->select('user_id'))
+                    ->orderBy('first_name')->orderBy('last_name')
+                    ->get()
+                    ->mapWithKeys(fn ($judge) => [trim("{$judge->first_name} {$judge->last_name}")." ({$judge->email})" => $judge->id])
+                    ->toArray();
+            }, fn ($request, $query, $value) => $query->where('user_id', $value)),
+            new CallbackFilter('Finalized', 'finalized', ['Finalized' => '1', 'Not finalized' => '0'],
+                fn ($request, $query, $value) => $query->where('is_finalized', $value === '1')),
         ];
     }
 

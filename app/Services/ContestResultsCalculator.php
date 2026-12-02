@@ -53,6 +53,10 @@ class ContestResultsCalculator
                 );
             }
 
+            // Saved without events or the team scope: callers may run for any team
+            Contest::withoutGlobalScopes()->whereKey($contest->id)->update(['results_calculated_at' => now()]);
+            $contest->results_calculated_at = now();
+
             return $works->count();
         });
     }

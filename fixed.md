@@ -345,49 +345,60 @@ Checked 2026-11-10. dam-fe has no tests and no test runner (`package.json` only 
 | Duplicate uploads | PARTLY: the Send Art button is disabled while uploading (dam-fe `97aafb0`), and a mail error no longer makes a saved work look failed (`b4c8cdc`). The rest is in #48 |
 | Thumbnail in the detail view, email next to the work details | PARTLY: the Nova Work detail page shows the image; the Work Details list has a User Email column (list only). The rest is in #42 |
 
-### 42. Works and Work Details are two separate places — OPEN (feature)
+### 42. Works and Work Details are two separate places — DONE 12-02 (kept separate, details shown inline)
 Staff switch between Works (title, image, score, rank), Work Details (author, school, mentor, category) and Users (email).
 **To do:** one Works view with the details fields, the submitter's email and the thumbnail on the list and the detail page, so Work Details and Users are no longer needed for daily work. The User Email column is currently `onlyOnIndex` on Work Details; Work has no email and no details columns; Work Details shows no image.
 
-### 43. The export can't be used as it is — OPEN (feature)
+### 43. The export can't be used as it is — DONE 12-02
 Export to CSV (`Nova/Work.php` `exportRow()`) is CSV only; teacher, email, phone and school are all in one cell (`work_details_contact`) separated by blank lines. It also leaves out award rank, the scores, school address, school director and the English title.
 **To do:** one .xlsx with one field per column, including email, category, age group, every judge's three scores, total, rank and award rank, sorted by category → age group → rank, with a header row and column widths. It should be usable before judging and after the results. Use the same rows for `works.csv` in the ZIP download (#25).
 
-### 44. Search and filters "not reliable" — OPEN (need examples)
+### 44. Search and filters "not reliable" — DONE 12-02 (the obvious ones; still ask for failing cases)
 The feedback gives no cases. One known gap is that the Works search only covers the work's own columns (title, description, URL), so author name, school, city and email can't be searched there. Work Details search doesn't cover email.
 **To do:** ask the organizers for the searches and filters that failed; add details and email to the Works search with #42.
 
-### 45. Overview of the top three in each category — OPEN (feature)
+### 45. Overview of the top three in each category — DONE 12-02
 There is nothing like it in Nova (no lenses; the dashboards only count contests, users and works).
 **To do:** a lens or page per contest that groups by category + age group and shows award rank 1–3 (tied ranks included) with title, author, school, total and thumbnail.
 
-### 46. Video length limit (1 minute) — QUESTION
+### 46. Video length limit (1 minute) — LEFT FOR NOW (decided 12-02)
 Videos are links (YouTube, Vimeo, Dropbox, Google Drive: `WorkApiController` `video_url` regex), not uploads, so the server can't read their length. Only YouTube and Vimeo can report a length, through their APIs (YouTube needs an API key).
 **Decide:** (a) allow YouTube / Vimeo links only and check the length through their APIs; (b) add a required "duration" field that the participant fills in, with the limit checked against it; or (c) take video uploads and read the length (storage and upload size limits).
 
-### 47. Participant names: required, at most three — OPEN
+### 47. Participant names: required, at most three — LEFT FOR NOW (decided 12-02)
 There is a single `full_name` field (required, up to 255 characters, free text), so it can hold any number of names.
 **To do:** three name fields (first required, two optional) in dam-fe `shop-checkout.vue`, the API and Work Details. Decide how existing `full_name` values are kept (e.g. kept as name 1).
 
-### 48. Duplicate submissions — OPEN (rest of it)
+### 48. Duplicate submissions — DONE 12-02
 The button fix stops double clicks, but a slow upload can still be sent again after a reload, and nothing on the server catches it.
 **To do:** on `POST /api/works`, treat the same user + contest + title within a few minutes as a repeat (answer with the existing work, as `/api/contact` does). In Nova, a **Possible duplicates** filter (same user + contest + title). Deleting a Work already deletes its Work Details (`Work::deleting`), so after #42 staff only need to delete from Works.
 
-### 49. Rate page goes back to page 1 after viewing an artwork — OPEN (dam-fe)
+### 49. Rate page goes back to page 1 after viewing an artwork — DONE 12-02 (dam-fe)
 `rate.vue` keeps the page in `currentPage` only. The artwork page links back to `{ name: 'rate' }` without it, and its previous / next buttons only know page 1 (`artwork.vue` loads `page: 1, per_page: 120`).
 **To do:** keep the page in the URL (`?page=`), link back to it, and let previous / next cross page boundaries.
 
-### 50. Times on the contest dates — OPEN (feature)
+### 50. Times on the contest dates — DONE 12-02
 `start_date`, `end_date`, `jury_date` and `ceremony_date` are `date` columns with Nova `Date` fields. Judging stays open until the end of the ceremony date, but the scheduled ranking runs at 05:00 *on* the ceremony date (`routes/console.php`, `whereDate('ceremony_date', today)`). So scores saved later that day aren't counted unless **Recalculate results** is run again.
 **To do:** `datetime` columns with DateTime fields, with the existing values moved to start of day / end of day so nothing changes for current contests. Update the windows (`isJudgingOpen`, `isSubmissionOpen`) and schedule `contest:update-results` hourly, or run it when the ceremony time has passed. Until then, use **Recalculate results** (#21).
 
-### 51. Slow pages; very long loading for some judges — OPEN
+### 51. Slow pages; very long loading for some judges — DONE 12-02 (measure on production)
 The rate page loads 120 works per page (`perPage: 120`) and shows each one at full size (`/storage/{file_path}`). There are no thumbnails anywhere: phone photos and PDFs of several MB each, all loaded at once.
 **To do:** make thumbnails when a work is uploaded (and a one-off command for existing works), use them on the rate page and in Nova, add `loading="lazy"`, and drop to around 30 per page. Then measure the works and scores API calls on production.
 
-### 52. Nova tables only scroll sideways at the very bottom — OPEN
+### 52. Nova tables only scroll sideways at the very bottom — DONE 12-02 (not checked in a browser)
 Wide lists (Work Details has 15 columns) overflow, and the horizontal scrollbar is at the bottom of the table.
 **To do:** fewer list columns (move the rest to the detail page, with #42), and/or a CSS fix in Nova's theme that keeps the scrollbar on screen (a sticky scrollbar or a table with a set height).
+
+### What was done for #42–#52 (12-02)
+- **#42** Works list: Participant, Email (mailto), Category, Age Group next to the thumbnail; English title, video URL and User moved to the detail page; "Sent from" only on EN / superadmin lists. Work detail page: participant, email, school, mentor, phone, city, country, plus the Work Details record inline (edit from there). Work Details: thumbnail and email on list and detail; County, Phone, School Address / Director moved to the detail page.
+- **#43** **Export to Excel** (replaces Export to CSV on Works; organizers and up): one .xlsx, bold header, sized columns, one field per column (incl. email, phone, school, mentor, award rank, scores given, all finalized), then 4 columns per judge (creativity, link, aesthetic, total), sorted contest → category → age group → rank. The ZIP download now has the same sheet as `works.xlsx` (+ "ZIP file" column) instead of `works.csv`. Fixed on the way: the old export's `user_name` was always empty (users have no `name` column). `app/Services/WorksSpreadsheet.php`, tests in `tests/Feature/WorksSpreadsheetTest.php`.
+- **#44** Works search also covers participant name, school, mentor, city, county, country, phone, the account's email and name. Work Details search: work title, account email, school address / director. New filters — Works: Country, Award, Scoring, Possible duplicates; Work Details: Category, Age Group, Country; Scores: Judge, Finalized (search also by judge email); Users: Role, Verified; Contests: Year, Phase. The old Contests "type" filter was broken (filtered `type` = online/offline, which no contest has) and is removed. Tests in `tests/Feature/NovaWorksListTest.php`.
+- **#45** Lens **Top 3 per category** on Works: ranks 1–3 (ties included) of ranked contests, by contest → category → age group → rank, with image, participant, school, email; Contest Year / Contest filters.
+- **#48** `POST /api/works`: the same participant + contest + title (case and spaces ignored) + author name within 24 h is answered as saved (200, `repeat: true`) without a second work or email. Nova filter **Possible duplicates** (same participant + contest + title, or any title). Tests in `tests/Feature/SubmissionRepeatTest.php`.
+- **#49** dam-fe: the rate page keeps its page in the URL (`?page=`); artwork links and the artwork page's "Artworks" link carry it; previous / next on the artwork page follow the rate page's order across all pages (`rateOrder()` in `src/scoring.js`). The works API now has a fixed order (`id`) so pages don't repeat or skip works, and caps `per_page` at 1000.
+- **#50** Contest dates are datetime columns with Nova DateTime fields (migration `2026_12_02_120000`: existing end and ceremony dates moved to 23:59:59). A time of exactly 00:00 on End / Ceremony Date still means the whole day. `contest:update-results` now runs every 15 minutes and ranks contests whose judging has closed and that weren't ranked since (`contests.results_calculated_at`, set by the calculator; looks back 2 days; skips contests already sent to international). This also fixes the bug that ranking ran at 05:00 *on* the ceremony date while judging was still open. **Deploy:** run the migration; the cron for `schedule:run` must exist (#29).
+- **#51** Thumbnails (600 px JPEG, EXIF-rotated, `works/{contest}/thumbs/`) made on upload and on every image change (`Work::saving`), stored in `works.thumbnail_path`; PDFs have none. The rate page and Nova lists use them; the rate page shows 60 works per page (was 120). **Deploy:** run `php artisan works:thumbnails` once for existing works. Tests in `tests/Feature/WorkThumbnailsTest.php`, dam-fe `tests/unit/rate-paging.spec.js`.
+- **#52** `resources/css/nova-tables.css` (loaded with `Nova::style`): Nova lists scroll inside the screen, so the horizontal scrollbar is always visible, and the header row stays on top. Not checked in a browser yet.
 
 ---
 

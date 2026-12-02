@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Scopes\WorkVisibleToTeam;
+use App\Services\Thumbnails;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -37,6 +38,13 @@ class Work extends Model
     protected static function booted(): void
     {
         static::addGlobalScope(new WorkVisibleToTeam);
+
+        // A new or replaced image gets a new thumbnail (API uploads and Nova edits)
+        static::saving(function (Work $work) {
+            if ($work->isDirty('file_path')) {
+                $work->thumbnail_path = app(Thumbnails::class)->make($work->file_path);
+            }
+        });
 
         static::deleting(function ($work) {
             $work->details()->delete();

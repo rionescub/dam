@@ -24,7 +24,8 @@ class WorkApiController extends Controller
     {
         $user = $request->user();
 
-        $perPage = $request->get('per_page', 100);
+        // The artwork page asks for the whole list (ids for previous / next)
+        $perPage = min(max((int) $request->get('per_page', 100), 1), 1000);
 
         if ($user->seesJudgeView()) {
 
@@ -37,11 +38,14 @@ class WorkApiController extends Controller
                 ->with(['scores' => function ($query) use ($user) {
                     $query->where('user_id', $user->id);
                 }])
+                // A fixed order, so pages don't repeat or skip works
+                ->orderBy('id')
                 ->paginate($perPage);
         } else {
 
             $works = Work::where('user_id', $user->id)
                 ->with('details')
+                ->orderBy('id')
                 ->paginate($perPage);
         }
 
@@ -166,6 +170,12 @@ class WorkApiController extends Controller
             return response()->json(['message' => 'Submissions are only allowed between the contest start and end dates.'], 403);
         }
 
+        // A repeat of a work sent shortly before (a slow upload sent again, a
+        // reload): answer as saved, without a second copy or a second email.
+        if ($repeat = $this->recentRepeat($user->id, $contest->id, $request->title, $request->full_name)) {
+            return response()->json(['message' => 'Artwork submitted successfully', 'work' => $repeat, 'repeat' => true], 200);
+        }
+
         // Save work details in the Work model
         $work = new Work;
         $work->name = $request->title;
@@ -214,6 +224,27 @@ class WorkApiController extends Controller
         }
 
         return response()->json(['message' => 'Artwork submitted successfully', 'work' => $work], 201);
+    }
+
+    /** How long an identical submission counts as a repeat of the first one. */
+    public const REPEAT_WINDOW_HOURS = 24;
+
+    /**
+     * The same participant's work in the same contest with the same title and
+     * author name, sent within REPEAT_WINDOW_HOURS, if there is one.
+     */
+    protected function recentRepeat(int $userId, int $contestId, ?string $title, ?string $fullName): ?Work
+    {
+        $normalize = fn (?string $value) => mb_strtolower(trim((string) $value));
+
+        return Work::with('details')
+            ->where('user_id', $userId)
+            ->where('contest_id', $contestId)
+            ->where('created_at', '>=', now()->subHours(self::REPEAT_WINDOW_HOURS))
+            ->latest('id')
+            ->get()
+            ->first(fn (Work $work) => $normalize($work->name) === $normalize($title)
+                && $normalize($work->details?->full_name) === $normalize($fullName));
     }
 
     /**

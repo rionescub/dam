@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Contest;
+use App\Models\Score;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Work;
@@ -11,8 +12,9 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Judges see the works and can score them from the start of the jury day
- * until the end of the ceremony day, and nowhere outside that window.
+ * Judges see the works and can score them from the jury date and time until
+ * the ceremony date and time (a date-only ceremony date: the whole day), and
+ * nowhere outside that window.
  */
 class JudgingWindowTest extends TestCase
 {
@@ -95,11 +97,32 @@ class JudgingWindowTest extends TestCase
         $this->assertJudgingClosed();
     }
 
-    public function test_judging_opens_at_the_start_of_the_jury_day(): void
+    public function test_judging_is_closed_on_the_jury_day_before_the_jury_time(): void
     {
-        $this->travelTo(Carbon::parse('2026-10-20 08:00:00'));
+        $this->travelTo(Carbon::parse('2026-10-20 09:59:00'));
+
+        $this->assertJudgingClosed();
+    }
+
+    public function test_judging_opens_at_the_jury_time(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-20 10:00:00'));
 
         $this->assertJudgingOpen();
+    }
+
+    public function test_a_ceremony_time_closes_judging_at_that_time(): void
+    {
+        $this->work->contest->forceFill(['ceremony_date' => '2026-11-07 16:00:00'])->save();
+
+        $this->travelTo(Carbon::parse('2026-11-07 15:59:00'));
+        $this->assertJudgingOpen();
+
+        // assertJudgingClosed() expects no scores at all
+        Score::withoutGlobalScopes()->forceDelete();
+
+        $this->travelTo(Carbon::parse('2026-11-07 16:00:01'));
+        $this->assertJudgingClosed();
     }
 
     public function test_judging_stays_open_for_the_whole_ceremony_day(): void
@@ -118,7 +141,7 @@ class JudgingWindowTest extends TestCase
 
     public function test_a_judge_sees_their_scores_only_while_judging_is_open(): void
     {
-        $this->travelTo(Carbon::parse('2026-10-20 08:00:00'));
+        $this->travelTo(Carbon::parse('2026-10-20 11:00:00'));
 
         $this->actingAs($this->judge)->postJson('/api/scores', [
             'work_id' => $this->work->id,

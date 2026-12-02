@@ -14,12 +14,13 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Nova\Fields\ActionFields;
+use Rap2hpoutre\FastExcel\FastExcel;
 use Tests\TestCase;
 use ZipArchive;
 
 /**
  * Nova's "Download as ZIP" gives admins the selected works' files and a
- * works.csv, through a short-lived signed link.
+ * works.xlsx, through a short-lived signed link.
  */
 class WorksZipDownloadTest extends TestCase
 {
@@ -84,7 +85,7 @@ class WorksZipDownloadTest extends TestCase
         return $response['download'];
     }
 
-    /** Download the ZIP and return [entry names, works.csv rows]. */
+    /** Download the ZIP and return [entry names, works.xlsx rows]. */
     protected function download(string $url): array
     {
         $response = $this->actingAs($this->admin)->get($url)->assertOk();
@@ -103,20 +104,13 @@ class WorksZipDownloadTest extends TestCase
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $entries[] = $zip->getNameIndex($i);
         }
-        $csv = $zip->getFromName('works.csv');
+        $sheet = tempnam(sys_get_temp_dir(), 'sheet').'.xlsx';
+        file_put_contents($sheet, $zip->getFromName('works.xlsx'));
         $zip->close();
         unlink($copy);
 
-        // Fields can hold line breaks (the contact column): read it as CSV, not by line
-        $stream = fopen('php://temp', 'r+');
-        fwrite($stream, substr($csv, 3)); // without the BOM
-        rewind($stream);
-        $header = fgetcsv($stream);
-        $rows = [];
-        while (($line = fgetcsv($stream)) !== false) {
-            $rows[] = array_combine($header, $line);
-        }
-        fclose($stream);
+        $rows = (new FastExcel)->import($sheet)->all();
+        unlink($sheet);
 
         return [$entries, $rows];
     }
@@ -131,13 +125,13 @@ class WorksZipDownloadTest extends TestCase
         $this->assertEqualsCanonicalizing([
             "pictura/10-14/{$sunset->id}_apus-la-dunare.jpg",
             "pictura/10-14/{$river->id}_river.jpg",
-            'works.csv',
+            'works.xlsx',
         ], $entries);
 
         $this->assertCount(2, $rows);
-        $this->assertSame('Apus la Dunăre', $rows[0]['title']);
-        $this->assertSame("pictura/10-14/{$sunset->id}_apus-la-dunare.jpg", $rows[0]['zip_file']);
-        $this->assertSame('10-14', $rows[0]['age_group']);
+        $this->assertSame('Apus la Dunăre', $rows[0]['Title']);
+        $this->assertSame("pictura/10-14/{$sunset->id}_apus-la-dunare.jpg", $rows[0]['ZIP file']);
+        $this->assertSame('10-14', $rows[0]['Age group']);
     }
 
     public function test_videos_and_missing_files_are_listed_but_not_zipped(): void
@@ -147,11 +141,11 @@ class WorksZipDownloadTest extends TestCase
 
         [$entries, $rows] = $this->download($this->zipUrlFor([$video, $missing]));
 
-        $this->assertSame(['works.csv'], $entries);
-        $byId = collect($rows)->keyBy('id');
-        $this->assertSame('video (link in file_path)', $byId[$video->id]['zip_file']);
-        $this->assertSame('https://www.youtube.com/watch?v=abc', $byId[$video->id]['file_path']);
-        $this->assertSame('file missing', $byId[$missing->id]['zip_file']);
+        $this->assertSame(['works.xlsx'], $entries);
+        $byId = collect($rows)->keyBy('ID');
+        $this->assertSame('video (link in Image / video)', $byId[$video->id]['ZIP file']);
+        $this->assertSame('https://www.youtube.com/watch?v=abc', $byId[$video->id]['Image / video']);
+        $this->assertSame('file missing', $byId[$missing->id]['ZIP file']);
     }
 
     public function test_works_of_another_team_are_left_out(): void
@@ -162,7 +156,7 @@ class WorksZipDownloadTest extends TestCase
 
         [, $rows] = $this->download($this->zipUrlFor([$own, $foreign]));
 
-        $this->assertSame([(string) $own->id], array_column($rows, 'id'));
+        $this->assertSame([$own->id], array_column($rows, 'ID'));
     }
 
     public function test_the_link_only_works_signed_unexpired_and_for_its_admin(): void

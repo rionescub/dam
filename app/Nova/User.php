@@ -3,6 +3,7 @@
 namespace App\Nova;
 
 use App\Nova\Actions\ViewFrontEndAsUser;
+use App\Nova\Filters\CallbackFilter;
 use App\Services\Impersonation;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -176,7 +177,12 @@ class User extends Resource
      */
     public function filters(NovaRequest $request)
     {
-        return [];
+        return [
+            new CallbackFilter('Role', 'role', fn (NovaRequest $request) => array_flip(self::roleOptions($request)),
+                fn ($request, $query, $value) => $query->where('role', $value)),
+            new CallbackFilter('Verified', 'verified', ['Verified' => '1', 'Not verified' => '0'],
+                fn ($request, $query, $value) => $value === '1' ? $query->whereNotNull('email_verified_at') : $query->whereNull('email_verified_at')),
+        ];
     }
 
     /**

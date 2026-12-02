@@ -1,0 +1,21 @@
+/*
+ * Wide Nova lists: the table scrolls inside the screen, so its horizontal
+ * scrollbar is always visible instead of at the very bottom of the list (#52).
+ * The header row stays on top while scrolling down.
+ */
+div.overflow-x-auto:has(> table[dusk="resource-table"]) {
+    max-height: calc(100vh - 15rem);
+    min-height: 12rem;
+    overflow-y: auto;
+}
+
+table[dusk="resource-table"] > thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: rgb(var(--colors-gray-50));
+}
+
+.dark table[dusk="resource-table"] > thead th {
+    background-color: rgb(var(--colors-gray-800));
+}

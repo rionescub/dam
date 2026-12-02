@@ -7,14 +7,15 @@ use Laravel\Nova\Filters\Filter;
 use Laravel\Nova\Http\Requests\NovaRequest;
 
 /**
- * Filters works by a column of their details (e.g. type or age_group).
- * Options are the distinct values stored for the user's team.
+ * Filters works by a column of their details (e.g. type or age_group), or
+ * Work Details themselves with $onDetails. Options are the distinct values
+ * stored for the user's team.
  */
 class WorkDetailsFilter extends Filter
 {
     public $component = 'select-filter';
 
-    public function __construct(private string $column, string $name)
+    public function __construct(private string $column, string $name, private bool $onDetails = false)
     {
         $this->name = $name;
     }
@@ -26,6 +27,10 @@ class WorkDetailsFilter extends Filter
 
     public function apply(NovaRequest $request, $query, $value)
     {
+        if ($this->onDetails) {
+            return $query->where($this->column, $value);
+        }
+
         return $query->whereHas('details', fn ($q) => $q->where($this->column, $value));
     }
 

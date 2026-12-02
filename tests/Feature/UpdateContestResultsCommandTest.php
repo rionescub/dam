@@ -9,11 +9,14 @@ use App\Models\User;
 use App\Models\Work;
 use App\Models\WorkDetails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * contest:update-results ranks every contest whose ceremony is today, or only
- * one team's contests with --team, or one contest on any date with --contest.
+ * contest:update-results ranks every contest whose judging has closed (the
+ * ceremony date and time, or the end of a date-only ceremony day) and that
+ * wasn't ranked since; or only one team's with --team; or one contest on any
+ * date with --contest.
  */
 class UpdateContestResultsCommandTest extends TestCase
 {
@@ -31,6 +34,8 @@ class UpdateContestResultsCommandTest extends TestCase
 
         $this->romania = Team::factory()->create(['link' => 'ro']);
         $this->hungary = Team::factory()->create(['link' => 'hu']);
+
+        $this->travelTo(Carbon::parse('2026-11-10 18:00:00'));
     }
 
     protected function contestWithWork(Team $team, $ceremonyDate): Work
@@ -54,23 +59,52 @@ class UpdateContestResultsCommandTest extends TestCase
         $this->assertDatabaseMissing('diplomas', ['work_id' => $work->id]);
     }
 
-    public function test_without_options_it_ranks_every_contest_with_a_ceremony_today(): void
+    public function test_without_options_it_ranks_every_contest_whose_judging_has_closed(): void
     {
-        $romanian = $this->contestWithWork($this->romania, today());
-        $hungarian = $this->contestWithWork($this->hungary, today());
-        $past = $this->contestWithWork($this->romania, today()->subWeek());
+        $closedThisAfternoon = $this->contestWithWork($this->romania, '2026-11-10 16:00:00');
+        $closedYesterday = $this->contestWithWork($this->hungary, '2026-11-09');
+        $laterToday = $this->contestWithWork($this->romania, '2026-11-10 20:00:00');
+        $wholeDayToday = $this->contestWithWork($this->romania, '2026-11-10');
+        $lastWeek = $this->contestWithWork($this->romania, '2026-11-03');
 
         $this->artisan('contest:update-results')->assertSuccessful();
 
-        $this->assertProcessed($romanian);
-        $this->assertProcessed($hungarian);
-        $this->assertNotProcessed($past);
+        $this->assertProcessed($closedThisAfternoon);
+        $this->assertProcessed($closedYesterday);
+        $this->assertNotProcessed($laterToday);
+        $this->assertNotProcessed($wholeDayToday);
+        $this->assertNotProcessed($lastWeek);
+    }
+
+    public function test_a_date_only_ceremony_is_ranked_after_the_end_of_that_day(): void
+    {
+        $work = $this->contestWithWork($this->romania, '2026-11-10');
+
+        $this->travelTo(Carbon::parse('2026-11-11 00:15:00'));
+        $this->artisan('contest:update-results')->assertSuccessful();
+
+        $this->assertProcessed($work);
+    }
+
+    public function test_a_ranked_contest_is_not_ranked_again_by_the_schedule(): void
+    {
+        $work = $this->contestWithWork($this->romania, '2026-11-10 16:00:00');
+
+        $this->artisan('contest:update-results')->assertSuccessful();
+        $this->assertNotNull($work->contest->fresh()->results_calculated_at);
+
+        // A score changed by hand afterwards isn't overwritten every 15 minutes
+        $work->forceFill(['rank' => 7])->save();
+        $this->travelTo(Carbon::parse('2026-11-10 18:15:00'));
+        $this->artisan('contest:update-results')->expectsOutput('No matching contests found.')->assertSuccessful();
+
+        $this->assertSame(7, $work->fresh()->rank);
     }
 
     public function test_team_option_only_ranks_that_teams_contests(): void
     {
-        $romanian = $this->contestWithWork($this->romania, today());
-        $hungarian = $this->contestWithWork($this->hungary, today());
+        $romanian = $this->contestWithWork($this->romania, '2026-11-10 16:00:00');
+        $hungarian = $this->contestWithWork($this->hungary, '2026-11-10 16:00:00');
 
         $this->artisan('contest:update-results', ['--team' => 'ro'])->assertSuccessful();
 
@@ -102,7 +136,7 @@ class UpdateContestResultsCommandTest extends TestCase
 
     public function test_works_with_equal_scores_share_a_rank(): void
     {
-        $contest = Contest::factory()->create(['team_id' => $this->romania->id, 'ceremony_date' => today()]);
+        $contest = Contest::factory()->create(['team_id' => $this->romania->id, 'ceremony_date' => '2026-11-10 16:00:00']);
 
         [$first, $tiedFirst, $third, $fourth] = collect([[10, 10, 10], [10, 10, 10], [5, 5, 5], [1, 1, 1]])
             ->map(function (array $criteria) use ($contest) {

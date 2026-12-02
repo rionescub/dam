@@ -23,7 +23,8 @@ npm run build-running          # dev build
 npm run build-running-prod     # production build
 
 # Artisan commands (scheduled, run manually with php artisan)
-php artisan contest:update-results          # rank works, generate diplomas (runs on ceremony_date)
+php artisan contest:update-results          # rank works, generate diplomas (every 15 min, once judging has closed)
+php artisan works:thumbnails                # make missing thumbnails of works' images
 php artisan app:send-to-international-contest  # clone rank-1 winners into EN team contest
 php artisan app:notify-contest-end          # send emails on contest end
 php artisan app:notify-new-contest          # send emails on new contest
@@ -55,10 +56,10 @@ Super admins (`role = superadmin`) bypass all team scopes. Always use `withoutGl
 
 ### Contest Lifecycle
 
-`Contest` has phases: `local → national → international`. Key dates: `start_date`, `end_date`, `jury_date`, `ceremony_date`.
+`Contest` has phases: `local → national → international`. Key dates: `start_date`, `end_date`, `jury_date`, `ceremony_date` (datetime columns; a time of exactly 00:00:00 on `end_date` / `ceremony_date` means the whole day, see `Contest::closesAt()`).
 
-- Judging window: `jury_date` (inclusive) to `ceremony_date` (inclusive)
-- `contest:update-results` runs on `ceremony_date`: sums scores → ranks works by `(type, age_group)` group → creates `Diploma` records
+- Submission window: `start_date` → `end_date`; judging window: `jury_date` → `ceremony_date` (`isSubmissionOpen()` / `isJudgingOpen()` and their scopes)
+- `contest:update-results` (scheduled every 15 minutes) ranks contests whose judging has closed and that weren't ranked since (`results_calculated_at`): sums scores → ranks works by `(type, age_group)` group → creates `Diploma` records. Nova's **Recalculate results** runs the same `ContestResultsCalculator`
 - `app:send-to-international-contest` clones rank-1 works (one per `type+age_group` category) from finished local/national contests into the active EN-team contest
 
 ### Scoring

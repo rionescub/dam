@@ -6,7 +6,7 @@ use App\Models\Team;
 use App\Nova\Actions\DuplicateContestForNewYear;
 use App\Nova\Actions\RecalculateResults;
 use App\Nova\Actions\SendToInternationalContest;
-use App\Nova\Filters\ContestTypeFilter;
+use App\Nova\Filters\CallbackFilter;
 use App\Nova\Metrics\ContestUsers;
 use App\Nova\Metrics\ContestWorks;
 use App\Nova\Metrics\FinishingContests;
@@ -17,7 +17,7 @@ use App\Services\InternationalContestSender;
 use Laravel\Nova\Actions\ExportAsCsv;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\BelongsToMany;
-use Laravel\Nova\Fields\Date;
+use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\MultiSelect;
@@ -53,7 +53,7 @@ class Contest extends Resource
                 ->sortable()
                 ->rules('required', 'max:255'),
 
-            Date::make('Start Date')
+            DateTime::make('Start Date')
                 ->rules('required')
                 // A contest with works can't be re-dated into another year
                 ->updateRules(fn () => [function ($attribute, $value, $fail) {
@@ -63,16 +63,19 @@ class Contest extends Resource
                 }])
                 ->sortable(),
 
-            Date::make('End Date')
+            DateTime::make('End Date')
                 ->rules('required', 'after:start_date')
+                ->help('Submissions close at this time. 00:00 means the whole day.')
                 ->sortable(),
 
-            Date::make('Jury Date')
+            DateTime::make('Jury Date')
                 ->rules('required', 'after:end_date')
+                ->help('Judging opens at this time.')
                 ->sortable(),
 
-            Date::make('Ceremony Date')
+            DateTime::make('Ceremony Date')
                 ->rules('required', 'after:jury_date')
+                ->help('Judging closes at this time and results are calculated within 15 minutes. 00:00 means the whole day (results the next night).')
                 ->sortable(),
 
             // MultiSelect::make('Type')
@@ -134,7 +137,13 @@ class Contest extends Resource
     public function filters(NovaRequest $request)
     {
         return [
-            ContestTypeFilter::make(),
+            new CallbackFilter('Year', 'contest_year', function () {
+                return \App\Models\Contest::query()->whereNotNull('start_date')->pluck('start_date')
+                    ->map(fn ($date) => (string) $date->year)->unique()->sortDesc()
+                    ->mapWithKeys(fn ($year) => [$year => $year])->toArray();
+            }, fn ($request, $query, $value) => $query->whereYear('start_date', $value)),
+            new CallbackFilter('Phase', 'phase', ['Local' => 'local', 'National' => 'national', 'International' => 'international'],
+                fn ($request, $query, $value) => $query->where('phase', $value)),
         ];
     }
 

@@ -3,18 +3,22 @@
 namespace App\Nova;
 
 use App\Nova\Actions\DownloadWorksZip;
+use App\Nova\Actions\ExportWorksToExcel;
+use App\Nova\Filters\CallbackFilter;
 use App\Nova\Filters\ContestFilter;
 use App\Nova\Filters\ContestYearFilter;
+use App\Nova\Filters\PossibleDuplicatesFilter;
 use App\Nova\Filters\SentFromContestFilter;
 use App\Nova\Filters\WorkDetailsFilter;
+use App\Nova\Lenses\TopThree;
 use App\Scopes\CurrentTeam;
 use App\Scopes\WorkVisibleToTeam;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Nova\Actions\ExportAsCsv;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
+use Laravel\Nova\Fields\Field;
 use Laravel\Nova\Fields\HasMany;
+use Laravel\Nova\Fields\HasOne;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Image;
 use Laravel\Nova\Fields\Number;
@@ -74,11 +78,22 @@ class Work extends Resource
     public static $search = [
         'id',
         'name',
-        'description',
         'title_en',
+        'description',
         'description_en',
         'video_url',
         'file_path',
+        // The participant and their details, so staff don't have to search Work Details or Users
+        'details.full_name',
+        'details.school',
+        'details.mentor',
+        'details.city',
+        'details.county',
+        'details.country',
+        'details.phone',
+        'user.email',
+        'user.first_name',
+        'user.last_name',
     ];
 
     /**
@@ -96,6 +111,7 @@ class Work extends Resource
                 ->rules('required', 'max:255'),
 
             Text::make('English Title', 'title_en')
+                ->hideFromIndex()
                 ->sortable()
                 ->rules('required', 'max:255'),
 
@@ -106,17 +122,14 @@ class Work extends Resource
                 ->rules('required'),
 
             Text::make('Video URL')
+                ->hideFromIndex()
                 ->nullable(),
 
-            Text::make('Artwork Image', function () {
-                if (! $this->file_path || ! Storage::disk('public')->exists($this->file_path)) {
-                    return '—';
-                }
+            Text::make('Artwork Image', fn () => self::thumbnailHtml($this->resource))
+                ->asHtml()
+                ->onlyOnIndex(),
 
-                $url = Storage::disk('public')->url($this->file_path);
-
-                return '<img src="'.e($url).'" alt="Artwork" style="width:50px;height:50px;object-fit:cover;border-radius:6px;">';
-            })->asHtml()->onlyOnIndex(),
+            ...$this->participantFields(),
 
             Image::make('Artwork Image', 'file_path')
                 ->disk('public')
@@ -164,6 +177,7 @@ class Work extends Resource
                     || (int) optional($this->resource->contest)->team_id === (int) $request->user()->current_team_id),
 
             BelongsTo::make('User', 'user', User::class)
+                ->hideFromIndex()
                 ->sortable()
                 ->rules('required')
                 ->searchable()
@@ -182,10 +196,83 @@ class Work extends Resource
                     : $this->sourceWork->contest()->withoutGlobalScope(CurrentTeam::class)->first();
 
                 return ($contest->name ?? 'Unknown contest').' (work #'.$this->sourceWork->id.')';
-            })->exceptOnForms(),
+            })
+                ->exceptOnForms()
+                // Only international copies have it: keep the column off national lists
+                ->showOnIndex(fn () => self::listsInternationalCopies($request)),
+
+            HasOne::make('Work Details', 'details', WorkDetails::class),
 
             HasMany::make('Scores'),
         ];
+    }
+
+    /**
+     * The participant's details and email shown with the work, so staff don't
+     * switch between Works, Work Details and Users. Edited on Work Details.
+     *
+     * @return array<int, Field>
+     */
+    protected function participantFields(): array
+    {
+        $detail = fn (string $column) => fn () => $this->details?->{$column};
+
+        return [
+            Text::make('Participant', $detail('full_name'))->exceptOnForms(),
+
+            Text::make('Email', fn () => $this->user?->email
+                ? '<a href="mailto:'.e($this->user->email).'" class="link-default">'.e($this->user->email).'</a>'
+                : null)
+                ->asHtml()
+                ->exceptOnForms(),
+
+            Text::make('Category', fn () => self::categoryLabel($this->details?->type))->exceptOnForms(),
+
+            Text::make('Age Group', $detail('age_group'))->exceptOnForms(),
+
+            Text::make('School', $detail('school'))->onlyOnDetail(),
+
+            Text::make('Mentor', $detail('mentor'))->onlyOnDetail(),
+
+            Text::make('Phone', $detail('phone'))->onlyOnDetail(),
+
+            Text::make('City', $detail('city'))->onlyOnDetail(),
+
+            Text::make('Country', $detail('country'))->onlyOnDetail(),
+        ];
+    }
+
+    /** The EN team's lists (and superadmins') are where works sent from national contests show up. */
+    protected static function listsInternationalCopies(NovaRequest $request): bool
+    {
+        $user = $request->user();
+
+        return $user && ($user->is_super_admin() || $user->currentTeam?->link === 'en');
+    }
+
+    public static function categoryLabel(?string $type): ?string
+    {
+        return match ($type) {
+            null, '' => null,
+            'img' => 'Image',
+            'video' => 'Video',
+            'artwork' => 'Artwork',
+            default => ucfirst($type),
+        };
+    }
+
+    /** A small image for lists, or "—" when the work has no image. */
+    public static function thumbnailHtml($work, int $size = 50): string
+    {
+        $path = $work?->thumbnail_path ?: $work?->file_path;
+
+        if (! $path || ! Storage::disk('public')->exists($path)) {
+            return '—';
+        }
+
+        $url = Storage::disk('public')->url($path);
+
+        return '<img src="'.e($url).'" alt="" loading="lazy" style="width:'.$size.'px;height:'.$size.'px;object-fit:cover;border-radius:6px;">';
     }
 
     /**
@@ -210,6 +297,30 @@ class Work extends Resource
             new ContestFilter,
             new WorkDetailsFilter('type', 'Category'),
             new WorkDetailsFilter('age_group', 'Age Group'),
+            new WorkDetailsFilter('country', 'Country'),
+            new CallbackFilter('Award', 'award', [
+                '1st place (award rank 1)' => '1',
+                '2nd place (award rank 2)' => '2',
+                '3rd place (award rank 3)' => '3',
+                'Any award (1–3)' => 'any',
+                'Top 3 by score (rank 1–3)' => 'top3',
+                'No award' => 'none',
+            ], fn ($request, $query, $value) => match ($value) {
+                'any' => $query->whereBetween('award_rank', [1, 3]),
+                'top3' => $query->whereBetween('rank', [1, 3])->whereNotNull('total_score'),
+                'none' => $query->where(fn ($q) => $q->whereNull('award_rank')->orWhere('award_rank', 0)),
+                default => $query->where('award_rank', (int) $value),
+            }),
+            new CallbackFilter('Scoring', 'scoring', [
+                'Not scored yet' => 'none',
+                'Scored, not all finalized' => 'open',
+                'All scores finalized' => 'finalized',
+            ], fn ($request, $query, $value) => match ($value) {
+                'none' => $query->whereDoesntHave('scores'),
+                'open' => $query->whereHas('scores', fn ($q) => $q->where('is_finalized', false)),
+                default => $query->whereHas('scores')->whereDoesntHave('scores', fn ($q) => $q->where('is_finalized', false)),
+            }),
+            new PossibleDuplicatesFilter,
             new SentFromContestFilter,
         ];
     }
@@ -221,36 +332,8 @@ class Work extends Resource
      */
     public function lenses(NovaRequest $request)
     {
-        return [];
-    }
-
-    /**
-     * One row of the works export: Export to CSV, and works.csv in the ZIP download.
-     */
-    public static function exportRow($model): array
-    {
         return [
-            'id' => $model->getKey(),
-            'title' => $model->name ?? '',
-            'name' => $model->details?->full_name ?? $model->user?->name ?? '',
-            'file_path' => $model->file_path ? asset('storage/'.$model->file_path) : ($model->video_url ?? ''),
-            'description' => $model->description ?? '',
-            'rank' => $model->rank ?? '',
-            'total_score' => $model->total_score ?? '',
-            'contest_name' => $model->contest?->name ?? '',
-            'user_name' => $model->user?->name ?? '',
-            'type' => $model->details?->type ?? '',
-            'age_group' => $model->details?->age_group ?? '',
-            'year' => $model->details?->year ?? '',
-            'country' => $model->details?->country ?? '',
-            'county' => $model->details?->county ?? '',
-            'city' => $model->details?->city ?? '',
-            'work_details_contact' => implode("\n", array_filter([
-                'Teacher name: '.($model->details?->mentor ?? '')."\n",
-                'Email: '.($model->user->email ?? '')."\n",
-                'Phone: '.($model->details?->phone ?? '')."\n",
-                'School: '.($model->details?->school ?? '')."\n",
-            ])),
+            new TopThree,
         ];
     }
 
@@ -262,17 +345,7 @@ class Work extends Resource
     public function actions(NovaRequest $request)
     {
         return [
-            ExportAsCsv::make()
-                ->withQuery(function ($query) {
-                    $query->with(['user', 'contest', 'details']);
-
-                    if (in_array(SoftDeletes::class, class_uses_recursive($query->getModel()))) {
-                        $query->withoutTrashed();
-                    }
-
-                    return $query;
-                })
-                ->withFormat(fn ($model) => self::exportRow($model)),
+            ExportWorksToExcel::make()->canSee(fn (NovaRequest $request) => $request->user()->is_organizer()),
             DownloadWorksZip::make()->canSee(fn (NovaRequest $request) => $request->user()->is_organizer()),
         ];
     }

@@ -20,12 +20,12 @@ class ScheduleTest extends TestCase
             ->filter(fn (Event $event) => str_contains((string) $event->command, $command));
     }
 
-    public function test_results_are_calculated_every_day_at_five(): void
+    public function test_results_are_checked_every_fifteen_minutes(): void
     {
         $events = $this->scheduled('contest:update-results');
 
         $this->assertCount(1, $events);
-        $this->assertSame('0 5 * * *', $events->first()->expression);
+        $this->assertSame('*/15 * * * *', $events->first()->expression);
     }
 
     public function test_the_other_contest_commands_are_not_scheduled(): void

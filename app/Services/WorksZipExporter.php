@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\Work;
-use App\Nova\Work as NovaWork;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +14,8 @@ use ZipArchive;
 
 /**
  * Builds a ZIP of works: each work's file, as {category}/{age group}/{id}_{name},
- * plus works.csv with the same columns as Nova's "Export to CSV".
+ * plus works.xlsx: the same sheet as Nova's "Export to Excel", with each
+ * work's file name in the ZIP.
  */
 class WorksZipExporter
 {
@@ -47,29 +47,31 @@ class WorksZipExporter
         }
 
         $disk = Storage::disk('public');
-        $rows = [];
+        $files = [];
         $used = [];
 
         foreach ($works as $work) {
-            $row = NovaWork::exportRow($work);
-
             if ($work->file_path && $disk->exists($work->file_path)) {
                 $entry = $this->entryName($work, $used);
                 $zip->addFile($disk->path($work->file_path), $entry);
                 // Images are compressed already: storing them is much faster
                 $zip->setCompressionName($entry, ZipArchive::CM_STORE);
-                $row['zip_file'] = $entry;
+                $files[$work->id] = $entry;
             } elseif ($work->file_path) {
-                $row['zip_file'] = 'file missing';
+                $files[$work->id] = 'file missing';
             } else {
-                $row['zip_file'] = $work->video_url ? 'video (link in file_path)' : 'no file';
+                $files[$work->id] = $work->video_url ? 'video (link in Image / video)' : 'no file';
             }
-
-            $rows[] = $row;
         }
 
-        $zip->addFromString('works.csv', $this->csv($rows));
+        $spreadsheet = app(WorksSpreadsheet::class);
+        $base = tempnam(sys_get_temp_dir(), 'works');
+        $sheet = $base.'.xlsx';
+        $spreadsheet->write($spreadsheet->rows($works, $files), $sheet);
+        $zip->addFile($sheet, 'works.xlsx');
         $zip->close();
+        @unlink($sheet);
+        @unlink($base);
 
         return $name;
     }
@@ -100,27 +102,6 @@ class WorksZipExporter
         $used[$entry] = true;
 
         return $entry;
-    }
-
-    protected function csv(array $rows): string
-    {
-        $handle = fopen('php://temp', 'r+');
-        // Excel needs the BOM to read UTF-8 (names with ă, ő, š...)
-        fwrite($handle, "\xEF\xBB\xBF");
-
-        if ($rows !== []) {
-            fputcsv($handle, array_keys($rows[0]));
-        }
-
-        foreach ($rows as $row) {
-            fputcsv($handle, $row);
-        }
-
-        rewind($handle);
-        $csv = stream_get_contents($handle);
-        fclose($handle);
-
-        return $csv;
     }
 
     /** ZIPs nobody downloaded are removed when the next one is built. */

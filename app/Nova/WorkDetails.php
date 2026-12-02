@@ -5,12 +5,14 @@ namespace App\Nova;
 use App\Models\WorkDetails as WorkDetailsModel;
 use App\Nova\Filters\ContestFilter;
 use App\Nova\Filters\ContestYearFilter;
+use App\Nova\Filters\WorkDetailsFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Laravel\Nova\Query\Search\SearchableRelation;
 use Laravel\Nova\Resource;
 
 class WorkDetails extends Resource
@@ -23,6 +25,9 @@ class WorkDetails extends Resource
     public static function searchableColumns()
     {
         return [
+            'id',
+            'work.name',
+            new SearchableRelation('work.user', 'email'),
             'full_name',
             'country',
             'county',
@@ -33,6 +38,8 @@ class WorkDetails extends Resource
             'year',
             'type',
             'age_group',
+            'school_address',
+            'school_director',
         ];
     }
 
@@ -71,6 +78,10 @@ class WorkDetails extends Resource
         return [
             ID::make()->sortable(),
 
+            Text::make('Image', fn () => Work::thumbnailHtml($this->work))
+                ->asHtml()
+                ->exceptOnForms(),
+
             BelongsTo::make('Work')
                 ->searchable(),
 
@@ -79,14 +90,14 @@ class WorkDetails extends Resource
                 ->rules('required', 'max:191'),
 
             Text::make('User Email', fn () => $this->work?->user?->email)
-                ->sortable()
-                ->onlyOnIndex(),
+                ->exceptOnForms(),
 
             Text::make('Country', 'country')
                 ->sortable()
                 ->rules('nullable', 'max:191'),
 
             Text::make('County', 'county')
+                ->hideFromIndex()
                 ->sortable()
                 ->rules('nullable', 'max:191'),
 
@@ -99,6 +110,7 @@ class WorkDetails extends Resource
                 ->rules('nullable', 'max:191'),
 
             Text::make('Phone', 'phone')
+                ->hideFromIndex()
                 ->sortable()
                 ->rules('nullable', 'max:191'),
 
@@ -107,10 +119,12 @@ class WorkDetails extends Resource
                 ->rules('nullable', 'max:191'),
 
             Text::make('School Address', 'school_address')
+                ->hideFromIndex()
                 ->sortable()
                 ->rules('nullable', 'max:191'),
 
             Text::make('School Director', 'school_director')
+                ->hideFromIndex()
                 ->sortable()
                 ->rules('nullable', 'max:191'),
 
@@ -144,6 +158,9 @@ class WorkDetails extends Resource
         return [
             new ContestYearFilter(throughWork: true),
             new ContestFilter(throughWork: true),
+            new WorkDetailsFilter('type', 'Category', onDetails: true),
+            new WorkDetailsFilter('age_group', 'Age Group', onDetails: true),
+            new WorkDetailsFilter('country', 'Country', onDetails: true),
         ];
     }
 }

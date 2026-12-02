@@ -13,7 +13,8 @@ use Tests\TestCase;
 
 /**
  * The submission form's contest (GET /api/get-contest) and saving a work
- * (POST /api/works) use the same window: the start day to the end day.
+ * (POST /api/works) use the same window: the start date and time to the end
+ * date and time (a date-only end date: the whole day).
  */
 class SubmissionWindowTest extends TestCase
 {
@@ -65,8 +66,8 @@ class SubmissionWindowTest extends TestCase
     public static function openMoments(): array
     {
         return [
-            'start day, before the stored time' => ['2026-09-01 08:00:00'],
-            'last day, after the stored time' => ['2026-10-14 18:00:00'],
+            'start day, at the start time' => ['2026-09-01 10:00:00'],
+            'last day of a date-only end date, late evening' => ['2026-10-14 23:30:00'],
         ];
     }
 
@@ -75,6 +76,7 @@ class SubmissionWindowTest extends TestCase
     {
         return [
             'day before the start' => ['2026-08-31 23:00:00'],
+            'start day, before the start time' => ['2026-09-01 08:00:00'],
             'day after the end' => ['2026-10-15 00:00:01'],
         ];
     }
@@ -104,5 +106,17 @@ class SubmissionWindowTest extends TestCase
 
         $this->submit()->assertForbidden();
         $this->assertDatabaseCount('works', 0);
+    }
+
+    public function test_an_end_time_closes_submissions_at_that_time(): void
+    {
+        $this->contest->forceFill(['end_date' => '2026-10-14 12:00:00'])->save();
+
+        $this->travelTo(Carbon::parse('2026-10-14 11:59:00'));
+        $this->actingAs($this->participant)->getJson('/api/get-contest')->assertOk();
+
+        $this->travelTo(Carbon::parse('2026-10-14 12:00:01'));
+        $this->actingAs($this->participant)->getJson('/api/get-contest')->assertNotFound();
+        $this->submit()->assertForbidden();
     }
 }
