@@ -332,6 +332,65 @@ Checked 2026-11-10. dam-fe has no tests and no test runner (`package.json` only 
 
 ---
 
+## 2027 suggestions from the organizers (checked 2026-12-02)
+
+### Already addressed
+
+| Suggestion | Status |
+|---|---|
+| "Saved successfully!" after saving scores | DONE: the rate page shows "Score changed" after each score, "Saved!" after finalizing, and the API's message in red when a save fails (#8, dam-fe `dab6448`, `f3805e1`) |
+| Some judges couldn't change their scores after submitting | DONE as far as known causes go: saves between `end_date` and `jury_date` returned 403 (#1), a work not yet scored returned 403 (#4), the first click filled the other criteria with 1 (#5), and errors weren't shown (#8). Finalizing now asks for confirmation and says the scores can't be changed afterwards. Admins can untick **Finalized** on a score in Nova. If it still happens in 2027, get the judge, the work and the time |
+| Last year's artworks show up in the current contest | DONE: #12 (contests can't be moved to another year once they have works; **Duplicate for new year**), #10 (judges get one contest), #18 (Contest / Contest Year filters). Still to do: the production check of contest 27 (see #12) |
+| Same-day results on the ceremony date | PARTLY: **Recalculate results** (#21) can be run in Nova from the morning of the ceremony date. Exact times on the dates are in #50 |
+| Duplicate uploads | PARTLY: the Send Art button is disabled while uploading (dam-fe `97aafb0`), and a mail error no longer makes a saved work look failed (`b4c8cdc`). The rest is in #48 |
+| Thumbnail in the detail view, email next to the work details | PARTLY: the Nova Work detail page shows the image; the Work Details list has a User Email column (list only). The rest is in #42 |
+
+### 42. Works and Work Details are two separate places — OPEN (feature)
+Staff switch between Works (title, image, score, rank), Work Details (author, school, mentor, category) and Users (email).
+**To do:** one Works view with the details fields, the submitter's email and the thumbnail on the list and the detail page, so Work Details and Users are no longer needed for daily work. The User Email column is currently `onlyOnIndex` on Work Details; Work has no email and no details columns; Work Details shows no image.
+
+### 43. The export can't be used as it is — OPEN (feature)
+Export to CSV (`Nova/Work.php` `exportRow()`) is CSV only; teacher, email, phone and school are all in one cell (`work_details_contact`) separated by blank lines. It also leaves out award rank, the scores, school address, school director and the English title.
+**To do:** one .xlsx with one field per column, including email, category, age group, every judge's three scores, total, rank and award rank, sorted by category → age group → rank, with a header row and column widths. It should be usable before judging and after the results. Use the same rows for `works.csv` in the ZIP download (#25).
+
+### 44. Search and filters "not reliable" — OPEN (need examples)
+The feedback gives no cases. One known gap is that the Works search only covers the work's own columns (title, description, URL), so author name, school, city and email can't be searched there. Work Details search doesn't cover email.
+**To do:** ask the organizers for the searches and filters that failed; add details and email to the Works search with #42.
+
+### 45. Overview of the top three in each category — OPEN (feature)
+There is nothing like it in Nova (no lenses; the dashboards only count contests, users and works).
+**To do:** a lens or page per contest that groups by category + age group and shows award rank 1–3 (tied ranks included) with title, author, school, total and thumbnail.
+
+### 46. Video length limit (1 minute) — QUESTION
+Videos are links (YouTube, Vimeo, Dropbox, Google Drive: `WorkApiController` `video_url` regex), not uploads, so the server can't read their length. Only YouTube and Vimeo can report a length, through their APIs (YouTube needs an API key).
+**Decide:** (a) allow YouTube / Vimeo links only and check the length through their APIs; (b) add a required "duration" field that the participant fills in, with the limit checked against it; or (c) take video uploads and read the length (storage and upload size limits).
+
+### 47. Participant names: required, at most three — OPEN
+There is a single `full_name` field (required, up to 255 characters, free text), so it can hold any number of names.
+**To do:** three name fields (first required, two optional) in dam-fe `shop-checkout.vue`, the API and Work Details. Decide how existing `full_name` values are kept (e.g. kept as name 1).
+
+### 48. Duplicate submissions — OPEN (rest of it)
+The button fix stops double clicks, but a slow upload can still be sent again after a reload, and nothing on the server catches it.
+**To do:** on `POST /api/works`, treat the same user + contest + title within a few minutes as a repeat (answer with the existing work, as `/api/contact` does). In Nova, a **Possible duplicates** filter (same user + contest + title). Deleting a Work already deletes its Work Details (`Work::deleting`), so after #42 staff only need to delete from Works.
+
+### 49. Rate page goes back to page 1 after viewing an artwork — OPEN (dam-fe)
+`rate.vue` keeps the page in `currentPage` only. The artwork page links back to `{ name: 'rate' }` without it, and its previous / next buttons only know page 1 (`artwork.vue` loads `page: 1, per_page: 120`).
+**To do:** keep the page in the URL (`?page=`), link back to it, and let previous / next cross page boundaries.
+
+### 50. Times on the contest dates — OPEN (feature)
+`start_date`, `end_date`, `jury_date` and `ceremony_date` are `date` columns with Nova `Date` fields. Judging stays open until the end of the ceremony date, but the scheduled ranking runs at 05:00 *on* the ceremony date (`routes/console.php`, `whereDate('ceremony_date', today)`). So scores saved later that day aren't counted unless **Recalculate results** is run again.
+**To do:** `datetime` columns with DateTime fields, with the existing values moved to start of day / end of day so nothing changes for current contests. Update the windows (`isJudgingOpen`, `isSubmissionOpen`) and schedule `contest:update-results` hourly, or run it when the ceremony time has passed. Until then, use **Recalculate results** (#21).
+
+### 51. Slow pages; very long loading for some judges — OPEN
+The rate page loads 120 works per page (`perPage: 120`) and shows each one at full size (`/storage/{file_path}`). There are no thumbnails anywhere: phone photos and PDFs of several MB each, all loaded at once.
+**To do:** make thumbnails when a work is uploaded (and a one-off command for existing works), use them on the rate page and in Nova, add `loading="lazy"`, and drop to around 30 per page. Then measure the works and scores API calls on production.
+
+### 52. Nova tables only scroll sideways at the very bottom — OPEN
+Wide lists (Work Details has 15 columns) overflow, and the horizontal scrollbar is at the bottom of the table.
+**To do:** fewer list columns (move the rest to the detail page, with #42), and/or a CSS fix in Nova's theme that keeps the scrollbar on screen (a sticky scrollbar or a table with a set height).
+
+---
+
 ## Done
 
 | Date | Issue | Fix | Commit |
