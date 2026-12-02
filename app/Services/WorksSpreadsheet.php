@@ -154,11 +154,17 @@ class WorksSpreadsheet
         return $works->sortBy([
             fn ($a, $b) => $a->contest_id <=> $b->contest_id,
             fn ($a, $b) => ($a->details?->type ?? '') <=> ($b->details?->type ?? ''),
-            fn ($a, $b) => ($a->details?->age_group ?? '') <=> ($b->details?->age_group ?? ''),
+            // Youngest first, as on the rate page: "6-11" before "12-18"
+            fn ($a, $b) => self::ageGroupStart($a) <=> self::ageGroupStart($b),
             fn ($a, $b) => ($a->rank ?? PHP_INT_MAX) <=> ($b->rank ?? PHP_INT_MAX),
             fn ($a, $b) => ($b->total_score ?? 0) <=> ($a->total_score ?? 0),
             fn ($a, $b) => $a->id <=> $b->id,
         ])->values();
+    }
+
+    protected static function ageGroupStart(Work $work): int
+    {
+        return preg_match('/^\s*(\d+)/', (string) $work->details?->age_group, $match) ? (int) $match[1] : PHP_INT_MAX;
     }
 
     protected static function judgeName(User $judge): string

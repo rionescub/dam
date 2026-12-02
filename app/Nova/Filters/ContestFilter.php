@@ -10,6 +10,8 @@ class ContestFilter extends Filter
 {
     public $component = 'select-filter';
 
+    public $name = 'Contest';
+
     public function __construct(private bool $throughWork = false) {}
 
     public function apply(NovaRequest $request, $query, $value)

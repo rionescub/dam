@@ -41,7 +41,8 @@ class TopThree extends Lens
                 ->orWhereIn('contests.id', Diploma::query()->withoutGlobalScopes()->select('contest_id'))))
             ->orderBy('works.contest_id')
             ->orderBy($detail('type'))
-            ->orderBy($detail('age_group'))
+            // Youngest first: "6-11" + 0 is 6, before "12-18" (12) in MySQL and SQLite
+            ->orderByRaw('('.$detail('age_group')->toSql().') + 0')
             ->orderBy('works.rank')
             ->orderByDesc('works.total_score');
 

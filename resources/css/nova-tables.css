@@ -4,7 +4,7 @@
  * The header row stays on top while scrolling down.
  */
 div.overflow-x-auto:has(> table[dusk="resource-table"]) {
-    max-height: calc(100vh - 15rem);
+    max-height: calc(100vh - 18rem);
     min-height: 12rem;
     overflow-y: auto;
 }

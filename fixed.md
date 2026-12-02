@@ -385,7 +385,7 @@ The button fix stops double clicks, but a slow upload can still be sent again af
 The rate page loads 120 works per page (`perPage: 120`) and shows each one at full size (`/storage/{file_path}`). There are no thumbnails anywhere: phone photos and PDFs of several MB each, all loaded at once.
 **To do:** make thumbnails when a work is uploaded (and a one-off command for existing works), use them on the rate page and in Nova, add `loading="lazy"`, and drop to around 30 per page. Then measure the works and scores API calls on production.
 
-### 52. Nova tables only scroll sideways at the very bottom — DONE 12-02 (not checked in a browser)
+### 52. Nova tables only scroll sideways at the very bottom — DONE 12-02
 Wide lists (Work Details has 15 columns) overflow, and the horizontal scrollbar is at the bottom of the table.
 **To do:** fewer list columns (move the rest to the detail page, with #42), and/or a CSS fix in Nova's theme that keeps the scrollbar on screen (a sticky scrollbar or a table with a set height).
 
@@ -398,7 +398,8 @@ Wide lists (Work Details has 15 columns) overflow, and the horizontal scrollbar 
 - **#49** dam-fe: the rate page keeps its page in the URL (`?page=`); artwork links and the artwork page's "Artworks" link carry it; previous / next on the artwork page follow the rate page's order across all pages (`rateOrder()` in `src/scoring.js`). The works API now has a fixed order (`id`) so pages don't repeat or skip works, and caps `per_page` at 1000.
 - **#50** Contest dates are datetime columns with Nova DateTime fields (migration `2026_12_02_120000`: existing end and ceremony dates moved to 23:59:59). A time of exactly 00:00 on End / Ceremony Date still means the whole day. `contest:update-results` now runs every 15 minutes and ranks contests whose judging has closed and that weren't ranked since (`contests.results_calculated_at`, set by the calculator; looks back 2 days; skips contests already sent to international). This also fixes the bug that ranking ran at 05:00 *on* the ceremony date while judging was still open. **Deploy:** run the migration; the cron for `schedule:run` must exist (#29).
 - **#51** Thumbnails (600 px JPEG, EXIF-rotated, `works/{contest}/thumbs/`) made on upload and on every image change (`Work::saving`), stored in `works.thumbnail_path`; PDFs have none. The rate page and Nova lists use them; the rate page shows 60 works per page (was 120). **Deploy:** run `php artisan works:thumbnails` once for existing works. Tests in `tests/Feature/WorkThumbnailsTest.php`, dam-fe `tests/unit/rate-paging.spec.js`.
-- **#52** `resources/css/nova-tables.css` (loaded with `Nova::style`): Nova lists scroll inside the screen, so the horizontal scrollbar is always visible, and the header row stays on top. Not checked in a browser yet.
+- **Visual check 12-02** (seeded admin, dam_e2e with 75 works and two judges): every item above checked in Nova and dam-fe. Fixed on the way: the Works detail page repeated the participant fields that the Work Details panel shows; Excel and the Top 3 view sorted "12-18" before "6-11" (now youngest first, as on the rate page); the table height left the scrollbar 9 px below the window; "Contest Filter" label → "Contest". **Note #50:** Nova enters contest times in the server's time zone (UTC, shown next to the field), not the admin's: 18:00 typed is 20:00 in Romania (21:00 in summer). The help text says so.
+- **#52** `resources/css/nova-tables.css` (loaded with `Nova::style`): Nova lists scroll inside the screen, so the horizontal scrollbar is always visible, and the header row stays on top. Checked in a browser: the table ends inside an 800 px window.
 
 ---
 

@@ -65,17 +65,17 @@ class Contest extends Resource
 
             DateTime::make('End Date')
                 ->rules('required', 'after:start_date')
-                ->help('Submissions close at this time. 00:00 means the whole day.')
+                ->help('Submissions close at this time. Times are UTC, not local time (Romania is UTC+2, +3 in summer). 00:00 means the whole day.')
                 ->sortable(),
 
             DateTime::make('Jury Date')
                 ->rules('required', 'after:end_date')
-                ->help('Judging opens at this time.')
+                ->help('Judging opens at this time (UTC).')
                 ->sortable(),
 
             DateTime::make('Ceremony Date')
                 ->rules('required', 'after:jury_date')
-                ->help('Judging closes at this time and results are calculated within 15 minutes. 00:00 means the whole day (results the next night).')
+                ->help('Judging closes at this time (UTC) and results are calculated within 15 minutes. 00:00 means the whole day (results just after midnight UTC).')
                 ->sortable(),
 
             // MultiSelect::make('Type')

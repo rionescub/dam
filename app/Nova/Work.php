@@ -208,8 +208,9 @@ class Work extends Resource
     }
 
     /**
-     * The participant's details and email shown with the work, so staff don't
-     * switch between Works, Work Details and Users. Edited on Work Details.
+     * The participant and their email on the works list, so staff don't switch
+     * between Works, Work Details and Users. The detail page also shows the
+     * whole Work Details record (HasOne below), where it is edited.
      *
      * @return array<int, Field>
      */
@@ -230,15 +231,6 @@ class Work extends Resource
 
             Text::make('Age Group', $detail('age_group'))->exceptOnForms(),
 
-            Text::make('School', $detail('school'))->onlyOnDetail(),
-
-            Text::make('Mentor', $detail('mentor'))->onlyOnDetail(),
-
-            Text::make('Phone', $detail('phone'))->onlyOnDetail(),
-
-            Text::make('City', $detail('city'))->onlyOnDetail(),
-
-            Text::make('Country', $detail('country'))->onlyOnDetail(),
         ];
     }
 

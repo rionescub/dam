@@ -115,10 +115,12 @@ class WorksSpreadsheetTest extends TestCase
         $videoFirst = $this->work('Film', 'video', 1);
         $imageSecond = $this->work('Lake', 'img', 2);
         $imageFirst = $this->work('River', 'img', 1);
+        $olderImageFirst = $this->work('Sea', 'img', 1, ['age_group' => '12-18']);
 
-        $rows = app(WorksSpreadsheet::class)->rows(collect([$videoFirst, $imageSecond, $imageFirst]));
+        $rows = app(WorksSpreadsheet::class)->rows(collect([$olderImageFirst, $videoFirst, $imageSecond, $imageFirst]));
 
-        $this->assertSame([$imageFirst->id, $imageSecond->id, $videoFirst->id], array_column($rows, 'ID'));
+        // Category, then the youngest age group first, then rank
+        $this->assertSame([$imageFirst->id, $imageSecond->id, $olderImageFirst->id, $videoFirst->id], array_column($rows, 'ID'));
     }
 
     public function test_the_action_downloads_an_xlsx_file(): void
