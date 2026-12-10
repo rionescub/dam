@@ -39,6 +39,10 @@ class DemoTeamSeederTest extends TestCase
             $contests = Contest::withoutGlobalScopes()->where('team_id', $team->id)->pluck('id');
             $this->assertCount(3, $contests);
             $this->assertSame(5, Work::withoutGlobalScopes()->whereIn('contest_id', $contests)->count());
+            // Works the admin's form can save as they are: an English title and a category it offers
+            $work = Work::withoutGlobalScopes()->whereIn('contest_id', $contests)->with('details')->first();
+            $this->assertSame($work->name, $work->title_en);
+            $this->assertSame('artwork', $work->details->type);
             $this->assertTrue(User::where('email', "judge@{$team->link}.demo.test")->where('current_team_id', $team->id)->exists());
 
             $settings = new TeamSettingsRepository($team->id);

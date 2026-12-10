@@ -128,4 +128,45 @@ class SiteTextsTest extends TestCase
         Storage::disk('public')->assertExists($path);
         Storage::disk('public')->assertMissing('old-hero.jpg');
     }
+
+    public function test_a_replaced_picture_still_used_elsewhere_is_kept(): void
+    {
+        // The same file as another country's logo, another page's banner and a sponsor
+        Storage::disk('public')->put('shared.jpg', 'x');
+        (new TeamSettingsRepository($this->romania->id, 'translations'))->setSetting('website_logo', 'shared.jpg');
+        (new TeamSettingsRepository($this->hungary->id, 'translations'))->setSetting('website_logo', 'shared.jpg');
+        $this->actingInAdmin($this->organizer, $this->romania);
+
+        Livewire::withQueryParams(['section' => 'translations'])
+            ->test(SiteTexts::class)
+            ->set('data.website_logo', [])
+            ->set('data.website_logo', [UploadedFile::fake()->image('logo.png')])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertNotSame('shared.jpg', (new TeamSettingsRepository($this->romania->id))->getSetting('website_logo'));
+        Storage::disk('public')->assertExists('shared.jpg');
+
+        // Once nothing uses it any more, the next replacement deletes it
+        \DB::table('nova_settings')->where('team_id', $this->hungary->id)->where('key', 'website_logo')->update(['value' => 'other.png']);
+        \DB::table('sponsors')->insert(['name' => 'Fund', 'image' => 'shared.jpg', 'type' => 'sponsor', 'team_id' => $this->hungary->id]);
+        (new TeamSettingsRepository($this->romania->id, 'translations'))->setSetting('website_logo', 'shared.jpg');
+
+        Livewire::withQueryParams(['section' => 'translations'])
+            ->test(SiteTexts::class)
+            ->set('data.website_logo', [])
+            ->set('data.website_logo', [UploadedFile::fake()->image('logo.png')])
+            ->call('save');
+        Storage::disk('public')->assertExists('shared.jpg');
+
+        \DB::table('sponsors')->delete();
+        (new TeamSettingsRepository($this->romania->id, 'translations'))->setSetting('website_logo', 'shared.jpg');
+
+        Livewire::withQueryParams(['section' => 'translations'])
+            ->test(SiteTexts::class)
+            ->set('data.website_logo', [])
+            ->set('data.website_logo', [UploadedFile::fake()->image('logo.png')])
+            ->call('save');
+        Storage::disk('public')->assertMissing('shared.jpg');
+    }
 }

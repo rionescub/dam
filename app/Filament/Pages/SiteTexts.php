@@ -26,6 +26,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Url;
@@ -170,17 +171,37 @@ class SiteTexts extends Page
             $value = $state[$f['key']] ?? null;
             $old = $repository->getSetting($f['key']);
 
-            // A replaced or removed picture / PDF is deleted, as Nova did
-            if (in_array($f['type'], ['image', 'file'], true) && $old && $old !== $value) {
-                Storage::disk('public')->delete($old);
-            }
-
             if ($value !== $old) {
                 $repository->setSetting($f['key'], $value);
+            }
+
+            // A replaced or removed picture / PDF is deleted, as Nova did, unless
+            // something else still shows it (another country, page or record)
+            if (in_array($f['type'], ['image', 'file'], true) && $old && $old !== $value && ! $this->fileInUse($old)) {
+                Storage::disk('public')->delete($old);
             }
         }
 
         Notification::make()->title('Saved. The site shows the new texts now.')->success()->send();
+    }
+
+    /** Whether a stored file is still named by a setting of any country or by a record. */
+    protected function fileInUse(string $path): bool
+    {
+        $columns = [
+            'nova_settings' => ['value'], 'sponsors' => ['image'], 'galleries' => ['image'],
+            'blogs' => ['image'], 'works' => ['file_path', 'thumbnail_path'],
+        ];
+
+        foreach ($columns as $table => $names) {
+            foreach ($names as $column) {
+                if (DB::table($table)->where($column, $path)->exists()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public function content(Schema $schema): Schema

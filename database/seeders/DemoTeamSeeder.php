@@ -372,7 +372,9 @@ class DemoTeamSeeder extends Seeder
         $work = new Work;
         $work->forceFill($attributes + [
             'name' => $name,
+            'title_en' => $name,
             'description' => "{$name}, a work about the Danube.",
+            'description_en' => "{$name}, a work about the Danube.",
             'file_path' => $image,
             'video_url' => $image ? null : 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
             'contest_id' => $contest->id,
@@ -381,7 +383,7 @@ class DemoTeamSeeder extends Seeder
 
         WorkDetails::create([
             'work_id' => $work->id, 'full_name' => "{$owner->first_name} {$owner->last_name}", 'city' => 'Demo city',
-            'school' => 'Demo school', 'mentor' => 'Demo teacher', 'type' => 'photo', 'age_group' => '12-18', 'year' => '7',
+            'school' => 'Demo school', 'mentor' => 'Demo teacher', 'type' => 'artwork', 'age_group' => '12-18', 'year' => '7',
         ]);
 
         return $work;
