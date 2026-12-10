@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Mail\WorkConfirmationMail;
 use App\Models\Contest;
+use App\Models\Diploma;
 use App\Models\Team;
 use App\Models\Work;
 use App\Models\WorkDetails;
@@ -99,11 +100,50 @@ class WorkApiController extends Controller
         $artworks = Work::where('user_id', $user->id)
             ->with([
                 'details',
-                'contest' => fn ($query) => $query->withoutGlobalScopes()->select('id', 'name'),
+                'contest' => fn ($query) => $query->withoutGlobalScopes()
+                    ->select('id', 'name', 'start_date', 'end_date', 'jury_date', 'ceremony_date', 'results_calculated_at'),
             ])
             ->get();
 
+        $diplomas = Diploma::where('user_id', $user->id)->pluck('work_id')->flip();
+
+        // Where each work stands, in a line under it on the profile page
+        $artworks->each(function (Work $work) use ($diplomas) {
+            $work->setAttribute('status', $this->workStatus($work, $diplomas->has($work->id)));
+            $work->contest?->makeHidden(['start_date', 'end_date', 'jury_date', 'ceremony_date', 'results_calculated_at']);
+        });
+
         return response()->json($artworks);
+    }
+
+    /**
+     * received (still open: until when), judging (results when), diploma
+     * (ready to download), finished (results out, no diploma) or closed.
+     *
+     * @return array{state: string, at: ?string}
+     */
+    protected function workStatus(Work $work, bool $hasDiploma): array
+    {
+        $contest = $work->contest;
+        $status = fn (string $state, $at = null) => ['state' => $state, 'at' => $at?->toIso8601String()];
+
+        if ($hasDiploma) {
+            return $status('diploma');
+        }
+        if (! $contest) {
+            return $status('closed');
+        }
+        if ($contest->isSubmissionOpen()) {
+            return $status('received', $contest->submissionsCloseAt());
+        }
+        if ($contest->results_calculated_at) {
+            return $status('finished');
+        }
+        if ($contest->ceremony_date && $contest->judgingClosesAt()?->isFuture()) {
+            return $status('judging', $contest->judgingClosesAt());
+        }
+
+        return $status('closed');
     }
 
     /**

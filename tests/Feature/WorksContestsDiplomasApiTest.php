@@ -124,6 +124,26 @@ class WorksContestsDiplomasApiTest extends TestCase
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $own->id);
     }
 
+    public function test_each_of_my_works_says_where_it_stands(): void
+    {
+        $work = Work::factory()->create(['contest_id' => $this->contest->id, 'user_id' => $this->participant->id]);
+        $mine = fn () => $this->actingAs($this->participant)->getJson('/api/user/artworks')->assertOk();
+
+        // 1 October: submissions open until the end of 14 October
+        $mine()->assertJsonPath('0.status.state', 'received')
+            ->assertJsonPath('0.status.at', Carbon::parse('2026-10-14')->endOfDay()->toIso8601String())
+            ->assertJsonMissingPath('0.contest.end_date');
+
+        $this->travelTo(Carbon::parse('2026-10-25 12:00:00'));
+        $mine()->assertJsonPath('0.status.state', 'judging');
+
+        $this->contest->forceFill(['results_calculated_at' => now()])->save();
+        $mine()->assertJsonPath('0.status.state', 'finished');
+
+        Diploma::create(['user_id' => $this->participant->id, 'contest_id' => $this->contest->id, 'work_id' => $work->id, 'description' => 'Locul 1']);
+        $mine()->assertJsonPath('0.status.state', 'diploma');
+    }
+
     public function test_a_judge_sees_works_of_their_team_only(): void
     {
         $work = Work::factory()->create(['contest_id' => $this->contest->id]);

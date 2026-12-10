@@ -53,8 +53,9 @@ class SiteTextsTest extends TestCase
     {
         $count = collect(array_keys(SiteSettings::PAGES))->sum(fn ($p) => count(SiteSettings::fields($p)));
 
-        // Nova's 244, plus the home page's contest banner (7)
-        $this->assertSame(244 + 7, $count);
+        // Nova's 244, plus the home page's contest banner (7) and the
+        // artworks' status lines on My account (5)
+        $this->assertSame(244 + 7 + 5, $count);
         $this->assertContains('home_title', array_column(SiteSettings::fields('homepage'), 'key'));
     }
 

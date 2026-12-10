@@ -169,4 +169,11 @@ return [
     ['contest_status_results', 'Banner: results are out', 'text'],
     ['contest_status_send_button', 'Banner: Send your artwork button', 'text'],
     ['contest_status_results_button', 'Banner: See the results button', 'text'],
+
+    // My account: a line under each artwork saying where it stands
+    ['work_status_received', 'Artwork status: received, contest open (use {date} for the last day)', 'text'],
+    ['work_status_judging', 'Artwork status: being judged (use {date} for the results)', 'text'],
+    ['work_status_finished', 'Artwork status: judged, results out', 'text'],
+    ['work_status_diploma', 'Artwork status: diploma ready', 'text'],
+    ['work_status_closed', 'Artwork status: contest over', 'text'],
 ];
