@@ -12,7 +12,6 @@ use App\Support\ContestStage;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -64,7 +63,6 @@ class ContestsTable
                 TrashedFilter::make()->visible(fn () => auth()->user()?->is_admin()),
             ])
             ->recordActions([
-                ViewAction::make()->label('Open'),
                 EditAction::make(),
                 ActionGroup::make([
                     RecalculateResultsAction::make(),

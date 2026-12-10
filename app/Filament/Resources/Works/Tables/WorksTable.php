@@ -16,7 +16,6 @@ use App\Support\WorkQueries;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -94,7 +93,9 @@ class WorksTable
                 SelectFilter::make('contest')
                     ->label('Contest')
                     ->options(fn () => self::contests()->mapWithKeys(fn (Contest $c) => [$c->id => ContestLabel::of($c)])->all())
-                    ->default(fn () => self::contests()->first()?->id)
+                    // The newest contest with works (a contest that just opened has none yet)
+                    ->default(fn () => self::contests()->first(fn (Contest $c) => $c->works()->exists())?->id
+                        ?? self::contests()->first()?->id)
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn ($q, $id) => $q->where('works.contest_id', $id))),
 
                 SelectFilter::make('year')
@@ -153,7 +154,6 @@ class WorksTable
             ])
             ->filtersFormColumns(3)
             ->recordActions([
-                ViewAction::make()->label('Open'),
                 EditAction::make(),
             ])
             ->toolbarActions([

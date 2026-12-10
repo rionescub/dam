@@ -108,7 +108,7 @@ class ContestOverview
                 'hint' => $datesInOrder ? 'Opens, closes, judging, ceremony.' : 'Submissions open < close ≤ judging opens ≤ ceremony. Edit the contest to fix.'],
             ['label' => 'Judges assigned', 'ok' => $judges > 0,
                 'hint' => $judges > 0 ? "{$judges} judge(s)." : 'Add judges in the Judges tab below.'],
-            ['label' => 'Sponsors', 'ok' => $sponsors > 0,
+            ['label' => 'Sponsors', 'ok' => $sponsors > 0, 'optional' => true,
                 'hint' => $sponsors > 0 ? "{$sponsors} sponsor(s), shown on the diplomas." : 'Optional: add sponsors in the Sponsors tab below.'],
             ['label' => 'Description and rules', 'ok' => filled($c->description) && filled($c->rules),
                 'hint' => 'Shown to participants on the site.'],

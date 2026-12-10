@@ -6,8 +6,6 @@ use App\Filament\Resources\Works\WorkResource;
 use App\Models\Contest;
 use App\Support\ContestOverview;
 use App\Support\ContestStage;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -49,16 +47,11 @@ class ContestInfolist
                 Section::make('Checklist')
                     ->columnSpan(1)
                     ->schema([
-                        RepeatableEntry::make('checklist')
+                        // One list: green tick done, red cross to do, grey circle optional
+                        TextEntry::make('checklist')
                             ->hiddenLabel()
-                            ->state(fn (Contest $record) => $overview($record)->checklist())
-                            ->contained(false)
-                            ->columns(6)
-                            ->schema([
-                                IconEntry::make('ok')->hiddenLabel()->boolean(),
-                                TextEntry::make('label')->hiddenLabel()->weight('bold')->columnSpan(5),
-                                TextEntry::make('hint')->hiddenLabel()->color('gray')->size('sm')->columnSpan(6),
-                            ]),
+                            ->state(fn (Contest $record) => self::checklistHtml($overview($record)->checklist()))
+                            ->html(),
                     ]),
 
                 Section::make('Works and scores')
@@ -136,5 +129,24 @@ class ContestInfolist
         $works = WorkResource::class;
 
         return class_exists($works) ? $works::getUrl('index', ['filters' => ['contest' => ['value' => $contest->id]]]) : null;
+    }
+
+    /** @param  list<array{label: string, ok: bool, hint: string, optional?: bool}>  $items */
+    public static function checklistHtml(array $items): string
+    {
+        $rows = array_map(function (array $item) {
+            [$mark, $color, $status] = match (true) {
+                $item['ok'] => ['✓', '#16a34a', 'Done'],
+                $item['optional'] ?? false => ['○', '#9ca3af', 'Optional'],
+                default => ['✕', '#dc2626', 'To do'],
+            };
+
+            return '<li style="display:flex;gap:.75rem;align-items:flex-start;padding:.5rem 0">'
+                .'<span aria-label="'.$status.'" title="'.$status.'" style="flex:none;width:1.5rem;height:1.5rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:'.$color.'">'.$mark.'</span>'
+                .'<span><strong>'.e($item['label']).'</strong><br><span style="opacity:.7;font-size:.875rem">'.e($item['hint']).'</span></span>'
+                .'</li>';
+        }, $items);
+
+        return '<ul style="margin:0;padding:0;list-style:none">'.implode('', $rows).'</ul>';
     }
 }

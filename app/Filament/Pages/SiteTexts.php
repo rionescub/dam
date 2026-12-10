@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Repositories\TeamSettingsRepository;
+use App\Settings\SiteSettings;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Field;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Navigation\NavigationItem;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Url;
+use UnitEnum;
+
+/**
+ * The texts, pictures and files of the site's pages, for the country in the
+ * URL: one menu item per page of the site, as in Nova's settings. Saved where
+ * Nova saved them (nova_settings, per team), so both admins show the same.
+ */
+class SiteTexts extends Page
+{
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Site pages';
+
+    protected static ?string $slug = 'site-texts';
+
+    protected static ?int $navigationSort = 10;
+
+    #[Url]
+    public string $section = 'homepage';
+
+    /** @var array<string, mixed> */
+    public ?array $data = [];
+
+    public function mount(): void
+    {
+        abort_unless(isset(SiteSettings::PAGES[$this->section]), 404);
+
+        $repository = $this->repository();
+        $this->form->fill(collect(SiteSettings::fields($this->section))
+            ->mapWithKeys(fn (array $f) => [$f['key'] => $repository->getSetting($f['key'])])
+            ->all());
+    }
+
+    protected function repository(): TeamSettingsRepository
+    {
+        return new TeamSettingsRepository(auth()->user()->current_team_id, $this->section);
+    }
+
+    public static function getNavigationItems(): array
+    {
+        $group = static::getNavigationGroup();
+
+        return collect(SiteSettings::PAGES)->values()->map(function (string $label, int $i) use ($group) {
+            $section = array_keys(SiteSettings::PAGES)[$i];
+
+            return NavigationItem::make($label)
+                ->group($group)
+                ->icon(match ($section) {
+                    'homepage' => Heroicon::OutlinedHome,
+                    'emails' => Heroicon::OutlinedEnvelopeOpen,
+                    'translations' => Heroicon::OutlinedLanguage,
+                    default => Heroicon::OutlinedDocumentText,
+                })
+                ->sort(10 + $i)
+                ->url(fn () => static::getUrl(['section' => $section]))
+                ->isActiveWhen(fn () => request()->routeIs(static::getRouteName())
+                    && request()->query('section', 'homepage') === $section);
+        })->all();
+    }
+
+    public function getTitle(): string|Htmlable
+    {
+        return SiteSettings::PAGES[$this->section] ?? 'Site texts';
+    }
+
+    public function getSubheading(): ?string
+    {
+        return $this->section === 'emails'
+            ? 'Leave an email empty to send the built-in text.'
+            : 'What the site shows on this page for '.(auth()->user()->currentTeam?->name ?? 'this country').'. Changes show on the site as soon as you save.';
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        $fields = array_map(fn (array $f) => $this->field($f), SiteSettings::fields($this->section));
+
+        return $schema
+            ->statePath('data')
+            ->components([
+                Section::make()->columns(2)->schema($fields),
+            ]);
+    }
+
+    protected function field(array $f): Field
+    {
+        $field = match ($f['type']) {
+            'textarea' => Textarea::make($f['key'])->rows(4)->columnSpanFull(),
+            'trix' => RichEditor::make($f['key'])->columnSpanFull(),
+            'image' => FileUpload::make($f['key'])->image()->disk('public')->visibility('public')->maxSize(8192)->imagePreviewHeight('120'),
+            'file' => FileUpload::make($f['key'])->disk('public')->visibility('public')->acceptedFileTypes(['application/pdf'])->maxSize(16384)
+                ->helperText('PDF, up to 16 MB.'),
+            'url' => TextInput::make($f['key'])->url()->maxLength(2048),
+            'date' => DatePicker::make($f['key'])->native(false),
+            'number' => TextInput::make($f['key'])->numeric(),
+            default => TextInput::make($f['key'])->maxLength(65535),
+        };
+
+        return $field->label(trim($f['label']));
+    }
+
+    public function save(): void
+    {
+        $state = $this->form->getState();
+        $repository = $this->repository();
+
+        foreach (SiteSettings::fields($this->section) as $f) {
+            $value = $state[$f['key']] ?? null;
+            $old = $repository->getSetting($f['key']);
+
+            // A replaced or removed picture / PDF is deleted, as Nova did
+            if (in_array($f['type'], ['image', 'file'], true) && $old && $old !== $value) {
+                Storage::disk('public')->delete($old);
+            }
+
+            if ($value !== $old) {
+                $repository->setSetting($f['key'], $value);
+            }
+        }
+
+        Notification::make()->title('Saved. The site shows the new texts now.')->success()->send();
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([$this->getFormContentComponent()]);
+    }
+
+    public function getFormContentComponent(): Component
+    {
+        return Form::make([EmbeddedSchema::make('form')])
+            ->id('form')
+            ->livewireSubmitHandler('save')
+            ->footer([
+                Actions::make([
+                    Action::make('save')->label('Save')->submit('save')->keyBindings(['mod+s']),
+                ])->sticky()->key('form-actions'),
+            ]);
+    }
+}

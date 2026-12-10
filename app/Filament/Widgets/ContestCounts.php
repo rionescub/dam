@@ -2,7 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\Contest;
+use App\Filament\Support\Tenant;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -13,7 +13,7 @@ class ContestCounts extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $contests = fn () => Contest::query();
+        $contests = fn () => Tenant::contests();
 
         return [
             Stat::make('Open for submissions', $contests()->where('start_date', '<=', now())->where('end_date', '>', now())->count()),
