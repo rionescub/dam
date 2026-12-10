@@ -34,12 +34,15 @@ return [
     | limit this to specific domains for security reasons.
     |
     */
-    'allowed_origins' => [
+    'allowed_origins' => array_values(array_unique(array_filter([
         'http://dam-fe.test:3000',
         'http://localhost:8080',
         'https://protalentis.eu',
         'https://danubeartmaster.eu',
-    ], // Allow all origins, change this to specific origins in production.
+        // The site this API serves (also where emails link to); lets a test
+        // run use another port than 8080
+        rtrim((string) env('FRONTEND_URL', ''), '/'),
+    ]))),
 
     /*
     |--------------------------------------------------------------------------
