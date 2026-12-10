@@ -176,4 +176,19 @@ return [
     ['work_status_finished', 'Artwork status: judged, results out', 'text'],
     ['work_status_diploma', 'Artwork status: diploma ready', 'text'],
     ['work_status_closed', 'Artwork status: contest over', 'text'],
+
+    // Send art: steps, draft, rules in short, the end
+    ['steps', 'Send art: name of the steps list (for screen readers)', 'text'],
+    ['form_next', 'Send art: Next button', 'text'],
+    ['form_back', 'Send art: Back button', 'text'],
+    ['draft_restored', 'Send art: we kept what you filled in last time', 'text'],
+    ['start_over', 'Send art: Start over link', 'text'],
+    ['rules_summary_title', 'Send art: rules box title (Before you send)', 'text'],
+    ['rules_summary_original', 'Send art: rule, own work', 'text'],
+    ['rules_summary_files', 'Send art: rule, files allowed', 'text'],
+    ['rules_summary_video', 'Send art: rule, video links', 'text'],
+    ['read_full_rules', 'Send art: Read the full rules link', 'text'],
+    ['artwork_submitted_next', 'Send art: after sending, what happens next', 'text'],
+    ['see_my_artworks', 'Send art: See my artworks button', 'text'],
+    ['send_another', 'Send art: Send another artwork button', 'text'],
 ];
