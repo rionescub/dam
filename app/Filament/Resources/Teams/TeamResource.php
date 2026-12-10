@@ -62,6 +62,8 @@ class TeamResource extends Resource
                     ->required()
                     ->maxLength(50)
                     ->regex('/^[a-zA-Z0-9\-]+$/')
+                    // Taken by the admin's own addresses (old Nova links)
+                    ->notIn(['resources', 'nova-settings', 'dashboards', 'login', 'logout'])
                     ->unique(table: 'teams', column: 'link', ignoreRecord: true)
                     ->dehydrateStateUsing(fn (string $state) => Str::slug($state, '-'))
                     ->helperText('Letters, digits and dashes, e.g. "ro". Changing it changes the country\'s site address.'),

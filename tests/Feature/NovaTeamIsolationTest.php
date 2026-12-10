@@ -16,6 +16,7 @@ use App\Models\Work;
 use App\Models\WorkDetails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Nova\Nova;
+use Tests\Concerns\RequiresNovaAdmin;
 use Tests\TestCase;
 
 /**
@@ -24,7 +25,7 @@ use Tests\TestCase;
  */
 class NovaTeamIsolationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RequiresNovaAdmin;
 
     protected Team $romania;
 

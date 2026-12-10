@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RequiresNovaAdmin;
 use Tests\TestCase;
 
 /**
@@ -13,7 +14,7 @@ use Tests\TestCase;
  */
 class NovaUserPermissionsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RequiresNovaAdmin;
 
     protected Team $romania;
 

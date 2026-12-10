@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\OldNovaLinks;
 use App\Http\Controllers\DiplomaController;
 use App\Models\Team;
 use App\Services\WorksZipExporter;
@@ -20,10 +21,21 @@ RateLimiter::for('login', function (Request $request) {
 
 Route::prefix('admin')->group(function () {
 
-    Route::get('/login', fn () => view('auth.login'))->name('admin.login');
+    if (config('admin.panel') === 'nova') {
+        // Nova's sign-in (the Filament admin has its own at /admin/login)
+        Route::get('/login', fn () => view('auth.login'))->name('admin.login');
+    } else {
+        // Old Nova links open the matching page of the new admin
+        // (signed-out visitors are sent to the admin's sign-in by the controller)
+        Route::get('/resources/{resource}/{id?}/{action?}', [OldNovaLinks::class, 'resource'])->name('admin.old-nova.resource');
+        Route::get('/nova-settings/{page?}', [OldNovaLinks::class, 'settings'])->name('admin.old-nova.settings');
+        Route::get('/dashboards/{name?}', [OldNovaLinks::class, 'home'])->name('admin.old-nova.home');
+    }
 
     Route::middleware(['auth'])->group(function () {
-        Route::view('/dashboards/main', 'admin.dashboard')->name('admin.dashboard.main');
+        if (config('admin.panel') === 'nova') {
+            Route::view('/dashboards/main', 'admin.dashboard')->name('admin.dashboard.main');
+        }
 
         Route::get('/diplomas/{diploma}', [DiplomaController::class, 'download'])
             ->name('diploma.download');
@@ -48,7 +60,9 @@ Route::prefix('admin')->group(function () {
         })->name('admin.switch-team');
     });
 
-    Route::fallback(function () {
-        return redirect()->route('admin.login');
-    });
+    if (config('admin.panel') === 'nova') {
+        Route::fallback(function () {
+            return redirect()->route('admin.login');
+        });
+    }
 });

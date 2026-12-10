@@ -43,10 +43,10 @@ class SiteTextsTest extends TestCase
         $this->actingAs($this->organizer);
 
         foreach (array_keys(SiteSettings::PAGES) as $section) {
-            $this->get("/manage/ro/site-texts?section={$section}")->assertOk()->assertSee(SiteSettings::PAGES[$section]);
+            $this->get("/admin/ro/site-texts?section={$section}")->assertOk()->assertSee(SiteSettings::PAGES[$section]);
         }
 
-        $this->get('/manage/ro/site-texts?section=nope')->assertNotFound();
+        $this->get('/admin/ro/site-texts?section=nope')->assertNotFound();
     }
 
     public function test_the_list_has_every_setting_nova_had(): void

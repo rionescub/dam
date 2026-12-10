@@ -49,11 +49,18 @@ class RemainingCommandsAndGateTest extends TestCase
 
     public function test_only_organizers_and_above_can_open_nova(): void
     {
+        config(['admin.panel' => 'nova']);
+
         foreach (['superadmin' => true, 'admin' => true, 'organizer' => true, 'judge' => false, 'teacher' => false, 'contestant' => false, 'user' => false] as $role => $allowed) {
             $user = User::factory()->create(['role' => $role, 'current_team_id' => $this->team->id]);
 
             $this->assertSame($allowed, Gate::forUser($user)->allows('viewNova'), $role);
         }
+
+        // After the switch-over Nova is off for everyone
+        config(['admin.panel' => 'filament']);
+        $super = User::factory()->create(['role' => 'superadmin', 'current_team_id' => $this->team->id]);
+        $this->assertFalse(Gate::forUser($super)->allows('viewNova'));
     }
 
     public function test_the_site_root_sends_to_the_admin_login(): void

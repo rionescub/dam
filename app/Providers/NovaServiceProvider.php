@@ -165,6 +165,21 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     }
 
     /**
+     * Nova's default lets everyone in on a "local" install. After the
+     * switch-over (config/admin.php) Nova is off everywhere, local included.
+     */
+    protected function authorization()
+    {
+        Nova::auth(function ($request) {
+            if (config('admin.panel') !== 'nova') {
+                return false;
+            }
+
+            return app()->environment('local') || Gate::check('viewNova', [Nova::user($request)]);
+        });
+    }
+
+    /**
      * Register the Nova gate.
      *
      * This gate determines who can access Nova in non-local environments.
@@ -173,8 +188,9 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
      */
     protected function gate()
     {
+        // Off after the switch-over (config/admin.php): the Filament admin has /admin
         Gate::define('viewNova', function ($user) {
-            return $user->is_organizer();
+            return config('admin.panel') === 'nova' && $user->is_organizer();
         });
     }
 

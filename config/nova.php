@@ -58,7 +58,8 @@ return [
     |
     */
 
-    'path' => '/admin',
+    // /admin belongs to the Filament admin after the switch-over (config/admin.php)
+    'path' => env('ADMIN_PANEL', 'filament') === 'nova' ? '/admin' : '/nova',
 
     /*
     |--------------------------------------------------------------------------

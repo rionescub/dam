@@ -31,7 +31,7 @@ class DashboardTest extends TestCase
         Contest::factory()->create(['team_id' => $hu->id, 'name' => 'DAM Hungary'] + $dates);
         Work::factory()->count(2)->create(['contest_id' => $open->id]);
 
-        $this->get('/manage/ro')->assertOk()->assertSee('Good afternoon, Ana')->assertSee('What needs doing');
+        $this->get('/admin/ro')->assertOk()->assertSee('Good afternoon, Ana')->assertSee('What needs doing');
 
         $this->actingInAdmin($admin, $ro);
         Livewire::test(DashboardStats::class)->assertSee('Open for submissions')->assertSee('New works');

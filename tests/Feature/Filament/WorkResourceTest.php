@@ -94,10 +94,10 @@ class WorkResourceTest extends TestCase
         $foreign = $this->work('Tisza', $this->contest($this->hungary, '2026'));
         $this->actingAs($this->admin);
 
-        $this->get('/manage/ro/works')->assertOk()->assertSee('River')->assertDontSee('Tisza');
-        $this->get("/manage/ro/works/{$work->id}")->assertOk()->assertSee('Liceul Dunarea')->assertSee('river@example.com');
-        $this->get("/manage/ro/works/{$work->id}/edit")->assertOk();
-        $this->get("/manage/ro/works/{$foreign->id}")->assertNotFound();
+        $this->get('/admin/ro/works')->assertOk()->assertSee('River')->assertDontSee('Tisza');
+        $this->get("/admin/ro/works/{$work->id}")->assertOk()->assertSee('Liceul Dunarea')->assertSee('river@example.com');
+        $this->get("/admin/ro/works/{$work->id}/edit")->assertOk();
+        $this->get("/admin/ro/works/{$foreign->id}")->assertNotFound();
     }
 
     public function test_a_national_admin_sees_their_international_copies_read_only(): void
@@ -107,8 +107,8 @@ class WorkResourceTest extends TestCase
         $copy = $this->work('River copy', $this->contest($en, '2026'), [], ['source_work_id' => $original->id]);
         $this->actingAs($this->admin);
 
-        $this->get("/manage/ro/works/{$copy->id}")->assertOk();
-        $this->get("/manage/ro/works/{$copy->id}/edit")->assertForbidden();
+        $this->get("/admin/ro/works/{$copy->id}")->assertOk();
+        $this->get("/admin/ro/works/{$copy->id}/edit")->assertForbidden();
     }
 
     public function test_a_superadmin_sees_the_works_of_the_country_in_the_url(): void

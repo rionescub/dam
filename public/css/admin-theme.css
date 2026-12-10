@@ -80,48 +80,207 @@
     object-fit: contain;
 }
 
-/* ---------------------------------------------------------------- sign in (like the site's login page) */
+/* ---------------------------------------------------------------- sign in
+ * Same photo, logo, blue and font as the site's sign-in, but a different
+ * layout: a dark photo panel that says "Admin" and a plain white panel with
+ * the form, so it can't be mistaken for the participants' page.
+ */
 
-.fi-simple-layout {
-    background:
-        linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.85)),
-        url('/images/admin/danube.jpg') center / cover no-repeat fixed;
-}
-
-.fi-simple-main-ctn .fi-simple-main {
+.fi-simple-layout:has(.dam-auth-aside) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(24rem, 1fr);
+    min-height: 100vh;
+    min-height: 100dvh;
+    align-items: stretch;
+    justify-items: stretch;
     background: #fff;
-    border-radius: 0.5rem;
-    box-shadow: var(--dam-shadow-md);
-    max-width: 26rem;
 }
 
-.dark .fi-simple-main-ctn .fi-simple-main {
+.dark .fi-simple-layout:has(.dam-auth-aside) {
     background: #0f172a;
 }
 
-.fi-simple-layout .fi-logo,
-.fi-simple-layout .fi-logo img {
-    width: 15rem;
-    max-width: 100%;
-    height: auto !important;
-    margin-inline: auto;
+.fi-simple-layout:has(.dam-auth-aside) .fi-simple-main-ctn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+}
+
+.fi-simple-layout:has(.dam-auth-aside) .fi-simple-main {
+    width: 100%;
+    max-width: 24rem;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    --tw-ring-color: transparent;
+}
+
+.fi-simple-layout:has(.dam-auth-aside) .fi-simple-header {
+    align-items: flex-start;
+    text-align: start;
+}
+
+.fi-simple-layout:has(.dam-auth-aside) .fi-simple-header-heading {
+    font-size: 1.75rem;
+}
+
+.dam-auth-aside {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 2.5rem 3rem;
+    color: #fff;
+    background-position: center;
+    background-size: cover;
+    isolation: isolate;
+}
+
+.dam-auth-aside::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    /* Deep navy over the river: the admin's colour, not the site's warm sunset */
+    background: linear-gradient(160deg, rgb(15 23 42 / 0.88) 0%, rgb(30 58 138 / 0.55) 50%, rgb(15 23 42 / 0.85) 100%);
+}
+
+.dam-auth-aside__logo {
+    display: inline-flex;
+    padding: 0.6rem 0.9rem;
+    border-radius: 0.5rem;
+    background: #fff;
+    box-shadow: var(--dam-shadow-md);
+}
+
+.dam-auth-aside__logo img {
+    width: 9rem;
+    height: auto;
+}
+
+.dam-auth-aside__eyebrow {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #bae6fd;
+}
+
+.dam-auth-aside h2 {
+    max-width: 22rem;
+    font-size: 2.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.dam-auth-aside ul {
+    margin-top: 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.dam-auth-aside li {
+    position: relative;
+    padding: 0.35rem 0 0.35rem 1.75rem;
+    font-size: 1.05rem;
+    color: rgb(255 255 255 / 0.9);
+}
+
+.dam-auth-aside li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    top: 0.35rem;
+    color: var(--dam-cyan);
+    font-weight: 800;
+}
+
+.dam-auth-aside__foot {
+    font-size: 0.9rem;
+    color: rgb(255 255 255 / 0.75);
+}
+
+.dam-auth-aside__foot a {
+    color: #fff;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.dam-auth-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.dark .dam-auth-badge {
+    background: var(--dam-blue);
+}
+
+.dam-auth-badge__icon {
+    width: 1rem;
+    height: 1rem;
+    color: var(--dam-cyan);
 }
 
 .dam-back-to-site {
     display: block;
-    margin-top: 1rem;
+    margin-top: 1.5rem;
     text-align: center;
     font-weight: 600;
     font-size: 0.875rem;
-    color: var(--dam-ink);
+    color: #64748b;
 }
 
 .dam-back-to-site:hover {
     color: var(--dam-blue);
 }
 
-.fi-simple-header-subheading {
-    text-wrap: balance;
+/* Phones and narrow windows: the photo panel becomes a short banner on top */
+@media (max-width: 900px) {
+    .fi-simple-layout:has(.dam-auth-aside) {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+    }
+
+    .dam-auth-aside {
+        padding: 1.5rem;
+        gap: 1rem;
+    }
+
+    .dam-auth-aside h2 {
+        font-size: 1.6rem;
+    }
+
+    .dam-auth-aside__logo img {
+        width: 6.5rem;
+    }
+
+    .dam-auth-aside ul,
+    .dam-auth-aside__foot {
+        display: none;
+    }
+
+    .fi-simple-layout:has(.dam-auth-aside) .fi-simple-main-ctn {
+        align-items: flex-start;
+        padding: 2rem 1.5rem;
+    }
 }
 
 /* ---------------------------------------------------------------- home page */

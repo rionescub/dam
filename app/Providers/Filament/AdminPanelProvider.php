@@ -33,7 +33,8 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('manage')
+            // /admin after the switch-over; /manage next to Nova when ADMIN_PANEL=nova
+            ->path(config('admin.panel') === 'nova' ? 'manage' : 'admin')
             ->login(Login::class)
             // The site's look: its logo, blue buttons, Nunito, light pages (dark mode stays available)
             ->brandName('Danube Art Master')
@@ -47,6 +48,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->font('Nunito')
             ->defaultThemeMode(ThemeMode::Light)
+            ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn () => view('filament.auth.login-aside'), scopes: Login::class)
+            ->renderHook(PanelsRenderHook::SIMPLE_PAGE_START, fn () => view('filament.auth.login-badge'), scopes: Login::class)
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn () => new HtmlString(
                 '<a class="dam-back-to-site" href="'.e(config('app.frontend_url')).'">&larr; Back to the site</a>'
             ))

@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\SkipsUnlessNova;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class TeamSettingsIsolationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SkipsUnlessNova;
 
     protected Team $romania;
 
@@ -61,6 +62,8 @@ class TeamSettingsIsolationTest extends TestCase
 
     public function test_uploading_a_file_setting_leaves_other_teams_alone(): void
     {
+        $this->skipUnlessNova();
+
         Storage::fake('public');
 
         $this->seedSetting($this->romania, 'rules', 'rules_pdf_file', 'romanian-rulebook.pdf');
@@ -86,6 +89,8 @@ class TeamSettingsIsolationTest extends TestCase
 
     public function test_uploading_an_image_setting_leaves_other_teams_alone(): void
     {
+        $this->skipUnlessNova();
+
         Storage::fake('public');
 
         $this->seedSetting($this->romania, 'about', 'about_banner_image', 'moldova-banner.jpg');
@@ -103,6 +108,8 @@ class TeamSettingsIsolationTest extends TestCase
 
     public function test_a_file_upload_does_not_create_a_row_without_a_team(): void
     {
+        $this->skipUnlessNova();
+
         Storage::fake('public');
 
         $this->actingAs($this->hungarianAdmin)
@@ -123,6 +130,8 @@ class TeamSettingsIsolationTest extends TestCase
 
     public function test_text_settings_are_written_to_the_current_team_only(): void
     {
+        $this->skipUnlessNova();
+
         $this->seedSetting($this->romania, 'contact', 'email_1', 'contact@ro.example');
 
         $this->actingAs($this->hungarianAdmin)
@@ -138,6 +147,8 @@ class TeamSettingsIsolationTest extends TestCase
 
     public function test_deleting_a_file_setting_clears_only_the_current_teams_row(): void
     {
+        $this->skipUnlessNova();
+
         Storage::fake('public');
         Storage::disk('public')->put('hungarian-rulebook.pdf', 'hu');
         Storage::disk('public')->put('romanian-rulebook.pdf', 'ro');

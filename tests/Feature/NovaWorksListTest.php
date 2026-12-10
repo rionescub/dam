@@ -11,6 +11,7 @@ use App\Models\Work;
 use App\Models\WorkDetails;
 use App\Nova\Filters\PossibleDuplicatesFilter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RequiresNovaAdmin;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ use Tests\TestCase;
  */
 class NovaWorksListTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RequiresNovaAdmin;
 
     protected User $admin;
 

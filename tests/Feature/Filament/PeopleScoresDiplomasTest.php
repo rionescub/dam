@@ -56,7 +56,7 @@ class PeopleScoresDiplomasTest extends TestCase
 
         Livewire::test(ManageUsers::class)->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$foreign]);
 
-        $this->actingAs($this->admin)->get('/manage/ro/users')->assertOk();
+        $this->actingAs($this->admin)->get('/admin/ro/users')->assertOk();
     }
 
     public function test_a_new_user_joins_the_country_can_log_in_and_has_a_hashed_password(): void

@@ -107,7 +107,7 @@ class FilamentIsolationTest extends TestCase
 
         foreach (['contests' => ['', '/edit'], 'works' => ['', '/edit'], 'blogs' => ['/edit']] as $name => $suffixes) {
             foreach ($suffixes as $suffix) {
-                $status = $this->get("/manage/ro/{$name}/{$this->hungarian[$name][1]->getKey()}{$suffix}")->status();
+                $status = $this->get("/admin/ro/{$name}/{$this->hungarian[$name][1]->getKey()}{$suffix}")->status();
                 if (! in_array($status, [403, 404], true)) {
                     $opened[] = "{$name}{$suffix} ({$status})";
                 }
@@ -116,7 +116,7 @@ class FilamentIsolationTest extends TestCase
 
         // Nor by putting the other country in the address
         foreach (['', 'contests', 'works', 'users'] as $page) {
-            $status = $this->get("/manage/hu/{$page}")->status();
+            $status = $this->get("/admin/hu/{$page}")->status();
             if (! in_array($status, [403, 404], true)) {
                 $opened[] = "hu/{$page} ({$status})";
             }

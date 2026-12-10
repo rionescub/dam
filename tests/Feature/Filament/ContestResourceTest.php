@@ -83,11 +83,11 @@ class ContestResourceTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        $this->get('/manage/ro/contests')->assertOk()->assertSee('DAM Romania 2026')->assertDontSee('DAM Hungary 2026');
-        $this->get("/manage/ro/contests/{$this->contest->id}")->assertOk()->assertSee('Checklist');
-        $this->get("/manage/ro/contests/{$this->contest->id}/edit")->assertOk();
-        $this->get("/manage/ro/contests/{$this->hungarian->id}")->assertNotFound();
-        $this->get("/manage/ro/contests/{$this->hungarian->id}/edit")->assertNotFound();
+        $this->get('/admin/ro/contests')->assertOk()->assertSee('DAM Romania 2026')->assertDontSee('DAM Hungary 2026');
+        $this->get("/admin/ro/contests/{$this->contest->id}")->assertOk()->assertSee('Checklist');
+        $this->get("/admin/ro/contests/{$this->contest->id}/edit")->assertOk();
+        $this->get("/admin/ro/contests/{$this->hungarian->id}")->assertNotFound();
+        $this->get("/admin/ro/contests/{$this->hungarian->id}/edit")->assertNotFound();
     }
 
     public function test_a_superadmin_sees_the_contests_of_the_country_in_the_url(): void
@@ -104,7 +104,7 @@ class ContestResourceTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        $this->get("/manage/ro/contests/{$this->contest->id}")
+        $this->get("/admin/ro/contests/{$this->contest->id}")
             ->assertOk()
             ->assertSee('Calculating results')     // ceremony passed, not ranked yet
             ->assertSee('Judges assigned')

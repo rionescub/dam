@@ -10,6 +10,7 @@ use App\Models\Work;
 use App\Nova\Actions\DuplicateContestForNewYear;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Nova\Fields\ActionFields;
+use Tests\Concerns\SkipsUnlessNova;
 use Tests\TestCase;
 
 /**
@@ -18,7 +19,7 @@ use Tests\TestCase;
  */
 class ContestNewYearTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SkipsUnlessNova;
 
     protected User $admin;
 
@@ -51,6 +52,8 @@ class ContestNewYearTest extends TestCase
     /** Save the contest through Nova's update endpoint with a new set of dates. */
     protected function novaUpdate(array $dates)
     {
+        $this->skipUnlessNova();
+
         return $this->actingAs($this->admin)->putJson("/nova-api/contests/{$this->contest->id}", array_merge([
             'name' => $this->contest->name,
             'phase' => $this->contest->phase,

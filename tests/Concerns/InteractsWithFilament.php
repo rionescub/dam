@@ -13,6 +13,14 @@ use Filament\Facades\Filament;
  */
 trait InteractsWithFilament
 {
+    /** The new admin's tests address it at /admin: with ADMIN_PANEL=nova it lives at /manage. */
+    protected function setUpInteractsWithFilament(): void
+    {
+        if (config('admin.panel') !== 'filament') {
+            $this->markTestSkipped('ADMIN_PANEL=nova: the new admin is not at /admin.');
+        }
+    }
+
     protected function actingInAdmin(User $user, Team $team): static
     {
         $user->current_team_id = $team->id;

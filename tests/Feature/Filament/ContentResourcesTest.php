@@ -64,7 +64,7 @@ class ContentResourcesTest extends TestCase
         $this->actingAs($this->admin);
 
         foreach (['blogs', 'blogs/create', 'sponsors', 'testimonials', 'galleries', 'contacts'] as $page) {
-            $this->get("/manage/ro/{$page}")->assertOk();
+            $this->get("/admin/ro/{$page}")->assertOk();
         }
     }
 
@@ -95,8 +95,8 @@ class ContentResourcesTest extends TestCase
         $organizer = User::factory()->create(['role' => 'organizer', 'current_team_id' => $this->romania->id]);
         $post = $this->make(Blog::class, $this->romania, ['title' => 'Mine', 'content' => 'x', 'image' => 'blog/a.jpg', 'user_id' => $organizer->id]);
 
-        $this->actingAs($organizer)->get('/manage/ro/blogs')->assertForbidden();
-        $this->actingAs($this->admin)->get("/manage/ro/blogs/{$post->id}/edit")->assertOk();
+        $this->actingAs($organizer)->get('/admin/ro/blogs')->assertForbidden();
+        $this->actingAs($this->admin)->get("/admin/ro/blogs/{$post->id}/edit")->assertOk();
     }
 
     // ------------------------------------------------------------ sponsors
@@ -177,7 +177,7 @@ class ContentResourcesTest extends TestCase
 
     public function test_only_superadmins_manage_countries(): void
     {
-        $this->actingAs($this->admin)->get('/manage/ro/countries')->assertForbidden();
+        $this->actingAs($this->admin)->get('/admin/ro/countries')->assertForbidden();
 
         $super = User::factory()->create(['role' => 'superadmin', 'current_team_id' => $this->romania->id]);
         $this->actingInAdmin($super, $this->romania);
