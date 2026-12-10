@@ -101,6 +101,20 @@ class PeopleScoresDiplomasTest extends TestCase
             ->assertTableActionVisible('viewFrontEndAs', $participant);
     }
 
+    public function test_viewing_the_site_as_a_user_also_gives_a_link_to_open_it(): void
+    {
+        config(['app.frontend_url' => 'http://localhost:8080']);
+        $participant = $this->user('contestant');
+        $this->actingInAdmin($this->admin, $this->romania);
+
+        $page = Livewire::test(ManageUsers::class)
+            ->callTableAction('viewFrontEndAs', $participant)
+            ->assertNotified('Opening the site as '.trim("{$participant->first_name} {$participant->last_name}"));
+
+        // Opened in a new tab, on the site FRONTEND_URL names
+        $this->assertMatchesRegularExpression('#http://localhost:8080/ro/impersonate\?code=\w+#', json_encode($page->effects, JSON_UNESCAPED_SLASHES));
+    }
+
     public function test_organizers_see_users_but_cannot_manage_them(): void
     {
         $participant = $this->user('contestant');

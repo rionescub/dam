@@ -41,7 +41,19 @@ class ViewFrontEndAsUserAction extends Action
                 $code = $impersonation->issueCode($admin, $record);
                 $url = rtrim(config('app.frontend_url'), '/')."/{$link}/impersonate?code={$code}";
 
-                $livewire->js('window.open('.json_encode($url).', "_blank")');
+                $livewire->js('window.open('.json_encode($url, JSON_UNESCAPED_SLASHES).', "_blank")');
+
+                // The browser may block a tab opened after the server answers:
+                // the link opens it by hand (the code works once, for a minute)
+                Notification::make()
+                    ->title('Opening the site as '.trim("{$record->first_name} {$record->last_name}"))
+                    ->body('If no new tab opened, use the link. It works once, within a minute.')
+                    ->actions([
+                        Action::make('open')->label('Open the site')->url($url, true)->button(),
+                    ])
+                    ->persistent()
+                    ->success()
+                    ->send();
             });
     }
 }

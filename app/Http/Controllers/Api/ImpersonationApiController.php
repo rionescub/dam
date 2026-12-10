@@ -10,7 +10,7 @@ class ImpersonationApiController extends Controller
 {
     public function __construct(protected Impersonation $impersonation) {}
 
-    /** Trade the one-time code from Nova for a read-only token as that user. */
+    /** Trade the one-time code from the admin for a read-only token as that user. */
     public function start(Request $request)
     {
         $request->validate(['code' => 'required|string']);
@@ -18,7 +18,7 @@ class ImpersonationApiController extends Controller
         $result = $this->impersonation->exchange($request->code, $request->ip());
 
         if (! $result) {
-            return response()->json(['message' => 'This link has expired. Start again from Nova.'], 403);
+            return response()->json(['message' => 'This link has expired. In the admin, open Users and choose View site as this user again.'], 403);
         }
 
         $user = $result['user'];
