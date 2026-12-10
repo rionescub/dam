@@ -42,7 +42,14 @@ echo implode("\n", $out), "\n";
 PHP
 
 export DB_CONNECTION=sqlite DB_DATABASE="$DB"
-restore() { git checkout -q "$BRANCH" && composer install -q --no-interaction >/dev/null 2>&1 || true; }
+# After switching code, compiled views and caches from the other branch must go:
+# views compiled with Livewire (branch) break main, which has no Livewire.
+# Deploying either way needs the same: php artisan optimize:clear.
+clear_caches() {
+  php artisan optimize:clear -q
+  find "${TMPDIR:-/tmp}/dam-testing-storage/framework/views" -name '*.php' -delete 2>/dev/null || true
+}
+restore() { git checkout -q "$BRANCH" && composer install -q --no-interaction >/dev/null 2>&1 && clear_caches || true; }
 trap 'echo "FAILED - back to $BRANCH"; restore; rm -rf "$WORK"' ERR
 
 echo "== 1. $BRANCH: migrate a fresh database"
@@ -53,6 +60,7 @@ BRANCH_MIGRATIONS=$(ls database/migrations | sort)
 echo "== 2. $MAIN: composer install, migrate, tests, models"
 git checkout -q "$MAIN"
 composer install -q --no-interaction
+clear_caches
 MAIN_MIGRATIONS=$(ls database/migrations | sort)
 php artisan migrate --force
 php artisan migrate:status | tail -3
@@ -77,6 +85,7 @@ DB_DATABASE="$MAIN_DB" php "$SNAP" "$ROOT" > "$WORK/main-schema.txt"
 echo "== 3. $BRANCH: roll back the branch-only migrations"
 git checkout -q "$BRANCH"
 composer install -q --no-interaction
+clear_caches
 STEPS=$(comm -13 <(echo "$MAIN_MIGRATIONS") <(echo "$BRANCH_MIGRATIONS") | grep -c . || true)
 echo "  branch-only migrations: $STEPS"
 if [ "$STEPS" -gt 0 ]; then php artisan migrate:rollback --force --step="$STEPS"; fi
