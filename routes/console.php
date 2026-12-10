@@ -13,3 +13,7 @@ Artisan::command('inspire', function () {
 // commands (contest:notify-end, contest:notify-new, contest:add-to-parent) are
 // run by hand only. Needs the server cron: * * * * * php artisan schedule:run
 Schedule::command('contest:update-results')->everyFifteenMinutes()->withoutOverlapping();
+
+// Video links can be made private or deleted after submitting: checked again
+// every day while judges need them (submissions closed, ceremony not passed).
+Schedule::command('works:check-videos')->dailyAt('04:00')->withoutOverlapping();

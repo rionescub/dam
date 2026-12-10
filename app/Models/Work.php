@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Scopes\WorkVisibleToTeam;
 use App\Services\Thumbnails;
+use App\Services\VideoLinks\VideoCheck;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -33,7 +34,17 @@ class Work extends Model
     protected $casts = [
         'rank' => 'integer',
         'total_score' => 'float',
+        'video_duration' => 'integer',
+        'video_checked_at' => 'datetime',
     ];
+
+    /** Stores a video link check's result (status, length, when). */
+    public function recordVideoCheck(VideoCheck $check): void
+    {
+        $this->video_status = $check->status;
+        $this->video_duration = $check->duration;
+        $this->video_checked_at = now();
+    }
 
     protected static function booted(): void
     {

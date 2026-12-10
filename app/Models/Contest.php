@@ -33,7 +33,14 @@ class Contest extends Model
             'jury_date' => 'datetime',
             'ceremony_date' => 'datetime',
             'results_calculated_at' => 'datetime',
+            'max_video_seconds' => 'integer',
         ];
+    }
+
+    /** The longest video allowed, in seconds: the contest's own limit or the default (60). */
+    public function maxVideoSeconds(): int
+    {
+        return $this->max_video_seconds ?: (int) config('services.video.max_seconds', 60);
     }
 
     protected static function booted()

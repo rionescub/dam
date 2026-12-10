@@ -8,10 +8,13 @@ use App\Models\Contest;
 use App\Models\Team;
 use App\Models\Work;
 use App\Models\WorkDetails;
+use App\Services\VideoLinks\VideoCheck;
+use App\Services\VideoLinks\VideoLinkChecker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 class WorkApiController extends Controller
 {
@@ -146,10 +149,8 @@ class WorkApiController extends Controller
             'description' => 'required|string',
             'contest_id' => 'required|exists:contests,id',
             'file' => 'nullable|file|mimes:jpg,jpeg,png,pdf,webp|max:16384',
-            'video_url' => [
-                'nullable',
-                'regex:/^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be|vimeo\.com|dropbox\.com|drive\.google\.com)\/.+$/',
-            ],
+            // Checked below by VideoLinkChecker: plays for everyone, within the length limit
+            'video_url' => 'nullable|string|max:2048',
             'age_group' => 'required|string|max:20',
             'full_name' => 'required|string|max:255',
             'type' => 'required|string|max:255',
@@ -176,6 +177,11 @@ class WorkApiController extends Controller
             return response()->json(['message' => 'Artwork submitted successfully', 'work' => $repeat, 'repeat' => true], 200);
         }
 
+        // A video must play on the site for everyone and keep to the limit
+        $videoCheck = $request->filled('video_url')
+            ? $this->checkVideo($request->video_url, $contest)
+            : null;
+
         // Save work details in the Work model
         $work = new Work;
         $work->name = $request->title;
@@ -192,8 +198,9 @@ class WorkApiController extends Controller
         }
 
         // Save the video URL if provided
-        if ($request->filled('video_url')) {
+        if ($videoCheck) {
             $work->video_url = $request->video_url;
+            $work->recordVideoCheck($videoCheck);
         }
 
         $work->save();
@@ -261,10 +268,8 @@ class WorkApiController extends Controller
             'description' => 'nullable|string',
             'description_en' => 'nullable|string',
             'file' => 'nullable|file|mimes:jpg,jpeg,png,pdf,webp|max:16384',
-            'video_url' => [
-                'nullable',
-                'regex:/^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be|vimeo\.com|dropbox\.com|drive\.google\.com)\/.+$/',
-            ],
+            // Checked below by VideoLinkChecker: plays for everyone, within the length limit
+            'video_url' => 'nullable|string|max:2048',
         ]);
 
         $user = $request->user();
@@ -291,9 +296,11 @@ class WorkApiController extends Controller
             $work->file_path = $request->file('file')->store('works/'.$work->contest_id, 'public');
         }
 
-        // Update video URL if provided
-        if ($request->filled('video_url')) {
+        // Update video URL if provided (checked like on submission)
+        if ($request->filled('video_url') && $request->video_url !== $work->video_url) {
+            $contest = Contest::withoutGlobalScopes()->findOrFail($work->contest_id);
             $work->video_url = $request->video_url;
+            $work->recordVideoCheck($this->checkVideo($request->video_url, $contest));
         }
 
         $work->save();
@@ -316,5 +323,21 @@ class WorkApiController extends Controller
         $work->delete(); // Soft delete
 
         return response()->json(['message' => 'Work deleted successfully']);
+    }
+
+    /**
+     * Refuses a video link that won't play on the site for everyone (private,
+     * embedding off, a folder, another site) or is longer than the contest's
+     * limit, with a message saying how to fix it.
+     */
+    private function checkVideo(string $url, Contest $contest): VideoCheck
+    {
+        $check = app(VideoLinkChecker::class)->check($url, $contest->maxVideoSeconds());
+
+        if (! $check->accepted()) {
+            throw ValidationException::withMessages(['video_url' => $check->message()]);
+        }
+
+        return $check;
     }
 }

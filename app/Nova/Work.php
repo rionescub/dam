@@ -13,7 +13,9 @@ use App\Nova\Filters\WorkDetailsFilter;
 use App\Nova\Lenses\TopThree;
 use App\Scopes\CurrentTeam;
 use App\Scopes\WorkVisibleToTeam;
+use App\Services\VideoLinks\VideoCheck;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Nova\Fields\Badge;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Field;
@@ -124,6 +126,41 @@ class Work extends Resource
             Text::make('Video URL')
                 ->hideFromIndex()
                 ->nullable(),
+
+            // Set when the participant submits and by the daily works:check-videos
+            Badge::make('Video', 'video_status')
+                // No video (images) or not checked yet: a dash, never an error
+                ->resolveUsing(fn ($status) => $status ?: 'none')
+                ->map([
+                    'none' => 'info',
+                    'ok' => 'success',
+                    'unverified' => 'warning',
+                    'too_long' => 'danger',
+                    'private' => 'danger',
+                    'not_embeddable' => 'danger',
+                    'not_found' => 'danger',
+                    'folder' => 'danger',
+                    'not_video' => 'danger',
+                    'unsupported' => 'danger',
+                ])
+                ->labels([
+                    'none' => '—',
+                    'ok' => 'Plays',
+                    'unverified' => 'Not verified',
+                    'too_long' => 'Too long',
+                    'private' => 'Private',
+                    'not_embeddable' => 'Embedding off',
+                    'not_found' => 'Not found',
+                    'folder' => 'Folder link',
+                    'not_video' => 'Not a video',
+                    'unsupported' => 'Other site',
+                ])
+                ->withIcons()
+                ->help('Whether the video plays on the site for everyone, checked on submission and every day during judging.')
+                ->exceptOnForms(),
+
+            Text::make('Video length', fn () => $this->video_duration === null ? null : VideoCheck::clock($this->video_duration))
+                ->onlyOnDetail(),
 
             Text::make('Artwork Image', fn () => self::thumbnailHtml($this->resource))
                 ->asHtml()
@@ -314,6 +351,14 @@ class Work extends Resource
             }),
             new PossibleDuplicatesFilter,
             new SentFromContestFilter,
+            new CallbackFilter('Video', 'video', [
+                'Video problems (won\'t play or too long)' => 'problems',
+                'Not verified' => 'unverified',
+                'Plays' => 'ok',
+            ], fn ($request, $query, $value) => match ($value) {
+                'problems' => $query->whereNotNull('video_status')->whereNotIn('video_status', ['ok', 'unverified']),
+                default => $query->where('video_status', $value),
+            }),
         ];
     }
 

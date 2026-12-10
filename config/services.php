@@ -28,6 +28,21 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    // Video link checks (App\Services\VideoLinks): without keys, YouTube and
+    // Google Drive are checked through their public pages and ffprobe.
+    'video' => [
+        'max_seconds' => (int) env('VIDEO_MAX_SECONDS', 60),
+        'ffprobe' => env('FFPROBE_PATH', 'ffprobe'),
+    ],
+
+    'youtube' => [
+        'key' => env('YOUTUBE_API_KEY'),
+    ],
+
+    'google' => [
+        'key' => env('GOOGLE_API_KEY'),
+    ],
+
     'recaptcha' => [
         'secret' => env('RECAPTCHA_SECRET_KEY'),
     ],

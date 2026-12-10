@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\FakesVideoHosts;
 use Tests\TestCase;
 
 /**
@@ -18,7 +19,7 @@ use Tests\TestCase;
  */
 class SubmissionWindowTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesVideoHosts, RefreshDatabase;
 
     protected User $participant;
 
@@ -27,6 +28,8 @@ class SubmissionWindowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->fakePlayableYoutube();
 
         Mail::fake();
 

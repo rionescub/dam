@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Tests\Concerns\FakesVideoHosts;
 use Tests\TestCase;
 
 /**
@@ -15,7 +16,7 @@ use Tests\TestCase;
  */
 class SubmissionRepeatTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesVideoHosts, RefreshDatabase;
 
     protected User $participant;
 
@@ -24,6 +25,8 @@ class SubmissionRepeatTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->fakePlayableYoutube();
 
         Mail::fake();
 

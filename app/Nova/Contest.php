@@ -21,6 +21,7 @@ use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\MultiSelect;
+use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Textarea;
@@ -77,6 +78,12 @@ class Contest extends Resource
                 ->rules('required', 'after:jury_date')
                 ->help('Judging closes at this time (UTC) and results are calculated within 15 minutes. 00:00 means the whole day (results just after midnight UTC).')
                 ->sortable(),
+
+            Number::make('Video length limit (seconds)', 'max_video_seconds')
+                ->min(1)->max(3600)->step(1)
+                ->nullable()
+                ->hideFromIndex()
+                ->help('Longest video a participant can submit. Empty = '.config('services.video.max_seconds', 60).' seconds.'),
 
             // MultiSelect::make('Type')
             //     ->options([

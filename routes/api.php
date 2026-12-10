@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\SponsorsApiController;
 use App\Http\Controllers\Api\TeamApiController;
 use App\Http\Controllers\Api\TestimonialsApiController;
 use App\Http\Controllers\Api\UserApiController;
+use App\Http\Controllers\Api\VideoCheckApiController;
 use App\Http\Controllers\Api\WorkApiController;
 use App\Http\Middleware\ImpersonationIsReadOnly;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +49,7 @@ Route::middleware(['api', ImpersonationIsReadOnly::class])->group(function () {
         Route::get('/works', [WorkApiController::class, 'index']);
         Route::get('/works/{id}', [WorkApiController::class, 'show']);
         Route::post('/works', [WorkApiController::class, 'store']);
+        Route::post('/video-check', VideoCheckApiController::class)->middleware('throttle:30,1');
         Route::put('/works/{id}', [WorkApiController::class, 'update']);
         Route::delete('/works/{id}', [WorkApiController::class, 'destroy']);
 

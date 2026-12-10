@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
+use Tests\Concerns\FakesVideoHosts;
 use Tests\TestCase;
 
 /**
@@ -22,13 +23,15 @@ use Tests\TestCase;
  */
 class ContactAndSubmissionResilienceTest extends TestCase
 {
-    use RefreshDatabase;
+    use FakesVideoHosts, RefreshDatabase;
 
     protected Team $team;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->fakePlayableYoutube();
 
         config(['app.env' => 'local']); // no reCAPTCHA call
         $this->team = Team::factory()->create(['link' => 'rs']);
@@ -104,7 +107,7 @@ class ContactAndSubmissionResilienceTest extends TestCase
 
         $this->actingAs($participant)->postJson('/api/works', [
             'title' => 'Dunav', 'description' => 'Moj rad', 'contest_id' => $contest->id,
-            'video_url' => 'https://www.youtube.com/watch?v=abc', 'age_group' => '12-18',
+            'video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'age_group' => '12-18',
             'full_name' => 'Nemanja', 'type' => 'video', 'city' => 'Novi Sad', 'year' => '7',
         ])->assertCreated();
 

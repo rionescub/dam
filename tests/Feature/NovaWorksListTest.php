@@ -174,4 +174,27 @@ class NovaWorksListTest extends TestCase
         $old = Contest::factory()->create(['team_id' => $this->contest->team_id, 'start_date' => '2025-09-01']);
         $this->assertSame([$old->id], $this->ids($this->filter('contest_year', '2025'), '/nova-api/contests'));
     }
+
+    public function test_the_video_filter_lists_videos_that_will_not_play(): void
+    {
+        $plays = $this->work('Plays', [], ['video_url' => 'https://vimeo.com/1', 'video_status' => 'ok']);
+        $private = $this->work('Private', [], ['video_url' => 'https://drive.google.com/file/d/x', 'video_status' => 'private']);
+        $tooLong = $this->work('Long', [], ['video_url' => 'https://vimeo.com/2', 'video_status' => 'too_long']);
+        $unverified = $this->work('Unknown', [], ['video_url' => 'https://vimeo.com/3', 'video_status' => 'unverified']);
+        $this->work('Image');
+
+        $this->assertSame([$private->id, $tooLong->id], $this->ids($this->filter('video', 'problems')));
+        $this->assertSame([$unverified->id], $this->ids($this->filter('video', 'unverified')));
+        $this->assertSame([$plays->id], $this->ids($this->filter('video', 'ok')));
+    }
+
+    public function test_the_list_shows_whether_a_video_plays(): void
+    {
+        $this->work('Private', [], ['video_url' => 'https://drive.google.com/file/d/x', 'video_status' => 'private']);
+
+        $fields = collect($this->actingAs($this->admin)->getJson('/nova-api/works')->assertOk()->json('resources.0.fields'))
+            ->keyBy('name');
+
+        $this->assertSame('Private', $fields['Video']['label']);
+    }
 }
