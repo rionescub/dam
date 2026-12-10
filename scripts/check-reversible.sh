@@ -56,7 +56,9 @@ composer install -q --no-interaction
 MAIN_MIGRATIONS=$(ls database/migrations | sort)
 php artisan migrate --force
 php artisan migrate:status | tail -3
-php artisan test --compact | tail -3
+# phpunit.xml's in-memory DB (its <env> doesn't override variables already set)
+env -u DB_CONNECTION -u DB_DATABASE php artisan test --compact > "$WORK/tests.txt" 2>&1 || { tail -30 "$WORK/tests.txt"; false; }
+grep -E "Tests:" "$WORK/tests.txt"
 php -r '
 require "vendor/autoload.php";
 $app = require "bootstrap/app.php";
