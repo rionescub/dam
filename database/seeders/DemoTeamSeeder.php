@@ -149,7 +149,7 @@ class DemoTeamSeeder extends Seeder
             'rules_summary_title' => 'Before you send',
             'rules_summary_original' => 'The work is your own and made for this contest.',
             'rules_summary_files' => 'Drawings and photos: JPG, PNG, WEBP or PDF, up to 16 MB.',
-            'rules_summary_video' => 'Videos: a public link (YouTube, Vimeo or Google Drive shared with anyone), at most 60 seconds.',
+            'rules_summary_video' => 'Videos: a public link (YouTube, Vimeo, Dropbox, or Google Drive shared with anyone), at most 60 seconds.',
             'read_full_rules' => 'Read the full rules',
             'artwork_submitted_next' => 'We sent you an email to confirm it. You can follow it on your profile.',
             'see_my_artworks' => 'See my artworks',
