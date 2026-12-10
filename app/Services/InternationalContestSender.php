@@ -109,12 +109,21 @@ class InternationalContestSender
     /** Finished, ranked, and with at least one winner not sent yet. */
     public function canSend(Contest $contest): bool
     {
+        return $this->sendBlockedReason($contest) === null;
+    }
+
+    /** Why the winners can't be sent now, in plain words (null when they can). */
+    public function sendBlockedReason(Contest $contest): ?string
+    {
         $target = $this->targetContest();
 
-        return $target !== null
-            && $this->isFinished($contest)
-            && $this->isRanked($contest)
-            && $this->unsentWinners($contest, $target)->isNotEmpty();
+        return match (true) {
+            $target === null => 'There is no open international contest to send to.',
+            ! $this->isFinished($contest) => 'Only for this year\'s national contests, once their ceremony has passed.',
+            ! $this->isRanked($contest) => 'Calculate the results first (Recalculate results).',
+            $this->unsentWinners($contest, $target)->isEmpty() => 'All first-place works were already sent.',
+            default => null,
+        };
     }
 
     /**

@@ -15,6 +15,31 @@ class Team extends Model implements HasName
         return $this->belongsToMany(User::class);
     }
 
+    public function contests()
+    {
+        return $this->hasMany(Contest::class);
+    }
+
+    public function sponsors()
+    {
+        return $this->hasMany(Sponsor::class);
+    }
+
+    public function galleries()
+    {
+        return $this->hasMany(Gallery::class);
+    }
+
+    public function blogs()
+    {
+        return $this->hasMany(Blog::class);
+    }
+
+    public function contacts()
+    {
+        return $this->hasMany(Contact::class);
+    }
+
     public function testimonials()
     {
         return $this->hasMany(Testimonials::class);

@@ -64,10 +64,19 @@ class ContestResultsCalculator
     /** Admins can recalculate once judging is over, until winners are sent on. */
     public function canRecalculate(Contest $contest): bool
     {
-        return $contest->ceremony_date !== null
-            && $contest->ceremony_date->copy()->startOfDay()->lte(now())
-            && $this->hasScores($contest)
-            && ! $this->hasSentWorks($contest);
+        return $this->recalculateBlockedReason($contest) === null;
+    }
+
+    /** Why results can't be recalculated now, in plain words (null when they can). */
+    public function recalculateBlockedReason(Contest $contest): ?string
+    {
+        return match (true) {
+            $contest->ceremony_date === null => 'Set the ceremony date first.',
+            $contest->ceremony_date->copy()->startOfDay()->gt(now()) => 'Available from the ceremony day ('.$contest->ceremony_date->format('j M Y').').',
+            ! $this->hasScores($contest) => 'No scores yet: the judges haven\'t scored any work.',
+            $this->hasSentWorks($contest) => 'Winners were already sent to the international contest, so the ranks can no longer change.',
+            default => null,
+        };
     }
 
     public function hasScores(Contest $contest): bool
