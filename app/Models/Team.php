@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use Filament\Models\Contracts\HasName;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Team extends Model
+class Team extends Model implements HasName
 {
     use HasFactory;
 
@@ -17,5 +18,11 @@ class Team extends Model
     public function testimonials()
     {
         return $this->hasMany(Testimonials::class);
+    }
+
+    /** Shown in the admin's country switcher, e.g. "Romania (ro)". */
+    public function getFilamentName(): string
+    {
+        return "{$this->name} ({$this->link})";
     }
 }

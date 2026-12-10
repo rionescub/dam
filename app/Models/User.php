@@ -3,13 +3,21 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Filament\Facades\Filament;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasDefaultTenant;
+use Filament\Models\Contracts\HasName;
+use Filament\Models\Contracts\HasTenants;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser, HasDefaultTenant, HasName, HasTenants
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
@@ -122,5 +130,46 @@ class User extends Authenticatable
     public function is_organizer()
     {
         return $this->role == 'organizer' || $this->role == 'admin' || $this->role == 'superadmin';
+    }
+
+    /**
+     * The Filament admin (/admin) has the same rule as Nova's viewNova gate:
+     * organizers, admins and superadmins.
+     */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->is_organizer();
+    }
+
+    public function getFilamentName(): string
+    {
+        return trim($this->first_name.' '.$this->last_name) ?: $this->email;
+    }
+
+    /**
+     * Countries the user can switch to in the admin: every country for
+     * superadmins, otherwise their current team plus the teams they belong to.
+     */
+    public function getTenants(Panel $panel): Collection
+    {
+        if ($this->is_super_admin()) {
+            return Team::query()->orderBy('name')->get();
+        }
+
+        return Team::query()
+            ->where('id', $this->current_team_id)
+            ->orWhereIn('id', $this->teams()->select('teams.id'))
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function canAccessTenant(Model $tenant): bool
+    {
+        return $this->getTenants(Filament::getCurrentOrDefaultPanel())->contains('id', $tenant->getKey());
+    }
+
+    public function getDefaultTenant(Panel $panel): ?Model
+    {
+        return $this->currentTeam ?? $this->getTenants($panel)->first();
     }
 }
