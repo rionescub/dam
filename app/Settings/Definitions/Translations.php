@@ -160,4 +160,13 @@ return [
     ['facebook_link', 'Facebook Link', 'url'],
     ['instagram_link', 'Instagram Link', 'url'],
     ['youtube_link', 'Youtube Link', 'url'],
+
+    // Home page banner: where the contest stands ({date} is replaced by the date)
+    ['contest_status_open', 'Banner: submissions open (use {date} for the last day)', 'text'],
+    ['contest_status_closed', 'Banner: submissions closed, judging not started (use {date})', 'text'],
+    ['contest_status_judging', 'Banner: judging in progress (use {date} for the results)', 'text'],
+    ['contest_status_upcoming', 'Banner: next contest opens (use {date})', 'text'],
+    ['contest_status_results', 'Banner: results are out', 'text'],
+    ['contest_status_send_button', 'Banner: Send your artwork button', 'text'],
+    ['contest_status_results_button', 'Banner: See the results button', 'text'],
 ];
