@@ -20,7 +20,8 @@ DB="$WORK/check.sqlite"
 SNAP="$WORK/schema-snapshot.php"
 
 [ "$BRANCH" != "$MAIN" ] || { echo "Run this from the feature branch, not $MAIN."; exit 1; }
-[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Commit or stash your changes first."; exit 1; }
+# Untracked files too: they would follow us onto main and break its tests
+[ -z "$(git status --porcelain)" ] || { echo "Commit or stash your changes first (untracked files too)."; exit 1; }
 [ ! -f bootstrap/cache/config.php ] || { echo "Config is cached (php artisan config:clear) - env overrides would be ignored."; exit 1; }
 
 # Schema snapshot helper, kept outside the repo so it exists on both branches.
