@@ -31,6 +31,7 @@ Route::middleware(['api', ImpersonationIsReadOnly::class])->group(function () {
     Route::get('/blogs/{id}', [BlogApiController::class, 'show']);
     Route::get('/content/{link}/{page}', [TeamApiController::class, 'getContent'])->name('content.get');
     Route::get('/teams/{link}', [TeamApiController::class, 'show']);
+    Route::get('/teams/{link}/contest-status', [TeamApiController::class, 'contestStatus']);
     Route::post('/reset-password', [UserApiController::class, 'resetPassword'])->name('password.api.update');
 
     Route::group(['middleware' => 'auth:sanctum'], function () {
