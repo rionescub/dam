@@ -6,6 +6,7 @@ use App\Filament\Pages\SiteTexts;
 use App\Models\Team;
 use App\Models\User;
 use App\Repositories\TeamSettingsRepository;
+use App\Settings\SiteSections;
 use App\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -57,6 +58,36 @@ class SiteTextsTest extends TestCase
         // artworks' status lines on My account (5) and the send-art steps (16)
         $this->assertSame(244 + 7 + 5 + 16, $count);
         $this->assertContains('home_title', array_column(SiteSettings::fields('homepage'), 'key'));
+    }
+
+    public function test_each_page_is_split_into_the_parts_of_the_site(): void
+    {
+        $this->assertSame([], SiteSections::problems());
+
+        foreach (array_keys(SiteSettings::PAGES) as $page) {
+            $sections = SiteSections::for($page);
+            $placed = collect($sections)->flatMap(fn ($s) => array_column($s['fields'], 'key'));
+
+            // Every text of the page shows once, and none waits under "Other texts"
+            $this->assertEqualsCanonicalizing(array_column(SiteSettings::fields($page), 'key'), $placed->all(), $page);
+            $this->assertNotContains('Other texts', array_column($sections, 'title'), $page);
+        }
+
+        // Labels drop what the part already says
+        $hero = SiteSections::for('homepage')[0];
+        $this->assertSame('Hero', $hero['tag']);
+        $this->assertSame('Title', $hero['fields'][0]['label']);
+    }
+
+    public function test_a_page_shows_its_parts_with_their_tags_and_links_to_them(): void
+    {
+        $this->actingAs($this->organizer);
+
+        $this->get('/admin/ro/site-texts?section=homepage')->assertOk()
+            ->assertSeeInOrder(['Parts of this page', 'Hero', 'Top of the page', 'Contest stages', 'Video', 'Testimonials', 'Cookie notice'])
+            ->assertSee('href="#part-1"', false)
+            ->assertSee('id="part-1"', false)
+            ->assertSee('7 texts');
     }
 
     public function test_texts_are_saved_for_the_country_only(): void

@@ -409,3 +409,48 @@
         align-items: flex-start;
     }
 }
+
+/* Site pages: links to each part of the page, named by its tag */
+.site-texts-jumps {
+display: flex;
+flex-wrap: wrap;
+gap: 0.5rem;
+}
+
+.site-texts-jump {
+display: inline-flex;
+align-items: center;
+gap: 0.5rem;
+padding: 0.375rem 0.75rem 0.375rem 0.375rem;
+border-radius: 9999px;
+background: #fff;
+box-shadow: var(--dam-shadow);
+font-size: 0.875rem;
+font-weight: 600;
+color: var(--dam-ink);
+transition: box-shadow 0.15s, color 0.15s;
+}
+
+.site-texts-jump:hover,
+.site-texts-jump:focus-visible {
+box-shadow: var(--dam-shadow-md);
+color: var(--dam-blue);
+}
+
+.site-texts-jump-tag {
+padding: 0.125rem 0.5rem;
+border-radius: 9999px;
+background: rgb(37 99 235 / 0.1);
+color: var(--dam-blue);
+font-size: 0.75rem;
+}
+
+.dark .site-texts-jump {
+background: rgb(255 255 255 / 0.05);
+color: #e5e7eb;
+}
+
+/* A part opened from the links lands below the sticky top bar */
+.fi-sc-section[id^="part-"] {
+scroll-margin-top: 5rem;
+}

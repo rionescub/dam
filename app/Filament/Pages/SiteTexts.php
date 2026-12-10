@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Repositories\TeamSettingsRepository;
+use App\Settings\SiteSections;
 use App\Settings\SiteSettings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -19,11 +20,14 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Url;
 use UnitEnum;
 
@@ -99,13 +103,45 @@ class SiteTexts extends Page
 
     public function form(Schema $schema): Schema
     {
-        $fields = array_map(fn (array $f) => $this->field($f), SiteSettings::fields($this->section));
+        $sections = SiteSections::for($this->section);
+        // A long page (menus and messages) opens with its parts closed
+        $long = count($sections) > 6;
+        $components = [];
 
-        return $schema
-            ->statePath('data')
-            ->components([
-                Section::make()->columns(2)->schema($fields),
-            ]);
+        if (count($sections) > 2) {
+            $components[] = $this->jumpBar($sections);
+        }
+
+        foreach ($sections as $i => $part) {
+            $components[] = Section::make($part['title'])
+                ->id("part-{$i}")
+                ->description($part['where'])
+                ->icon($part['icon'])
+                ->afterHeader([
+                    Text::make($part['tag'])->badge()->color('primary'),
+                    Text::make(trans_choice('{1} 1 text|[2,*] :count texts', count($part['fields']), ['count' => count($part['fields'])]))->badge()->color('gray'),
+                ])
+                ->collapsible()
+                ->collapsed($long && $i > 0)
+                ->columns(2)
+                ->schema(array_map(fn (array $f) => $this->field($f), $part['fields']));
+        }
+
+        return $schema->statePath('data')->components($components);
+    }
+
+    /** Links to each part of the page, named by their tag and title. */
+    protected function jumpBar(array $sections): Html
+    {
+        $links = collect($sections)->map(fn (array $part, int $i) => sprintf(
+            // A closed part opens when its link is followed
+            '<a href="#part-%1$d" x-on:click.prevent="$dispatch(\'expand-section\', { id: \'part-%1$d\' }); $nextTick(() => document.getElementById(\'part-%1$d\').scrollIntoView({ behavior: \'smooth\' }))" class="site-texts-jump"><span class="site-texts-jump-tag">%2$s</span>%3$s</a>',
+            $i,
+            e($part['tag']),
+            e($part['title']),
+        ))->implode('');
+
+        return Html::make(new HtmlString('<nav x-data class="site-texts-jumps" aria-label="Parts of this page">'.$links.'</nav>'));
     }
 
     protected function field(array $f): Field
