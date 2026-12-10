@@ -191,4 +191,7 @@ return [
     ['artwork_submitted_next', 'Send art: after sending, what happens next', 'text'],
     ['see_my_artworks', 'Send art: See my artworks button', 'text'],
     ['send_another', 'Send art: Send another artwork button', 'text'],
+    ['video_checking', 'Send art: checking the video link', 'text'],
+    ['video_ok', 'Send art: video link works', 'text'],
+    ['video_unverified', 'Send art: video link could not be checked now', 'text'],
 ];
