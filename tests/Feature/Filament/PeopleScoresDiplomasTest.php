@@ -5,6 +5,7 @@ namespace Tests\Feature\Filament;
 use App\Filament\Resources\Diplomas\Pages\ManageDiplomas;
 use App\Filament\Resources\Scores\Pages\ManageScores;
 use App\Filament\Resources\Users\Pages\ManageUsers;
+use App\Mail\UserConfirmationMail;
 use App\Models\Contest;
 use App\Models\Diploma;
 use App\Models\Score;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Models\Work;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tests\Concerns\InteractsWithFilament;
 use Tests\TestCase;
@@ -113,6 +115,40 @@ class PeopleScoresDiplomasTest extends TestCase
 
         // Opened in a new tab, on the site FRONTEND_URL names
         $this->assertMatchesRegularExpression('#http://localhost:8080/ro/impersonate\?code=\w+#', json_encode($page->effects, JSON_UNESCAPED_SLASHES));
+    }
+
+    public function test_the_confirmation_email_can_be_sent_again_to_an_unconfirmed_user(): void
+    {
+        Mail::fake();
+        config(['app.frontend_url' => 'http://localhost:8080']);
+        $unconfirmed = $this->user('contestant');
+        $unconfirmed->forceFill(['email_verified_at' => null, 'email_verification_token' => null])->save();
+        $confirmed = $this->user('contestant');
+        $this->actingInAdmin($this->user('organizer'), $this->romania);
+
+        Livewire::test(ManageUsers::class)
+            ->assertTableActionHidden('resendConfirmation', $confirmed)
+            ->callTableAction('resendConfirmation', $unconfirmed)
+            ->assertNotified('Confirmation email sent to '.$unconfirmed->email);
+
+        // A token is made if the user had none, and the link opens the user's country site
+        $token = $unconfirmed->fresh()->email_verification_token;
+        $this->assertNotEmpty($token);
+        Mail::assertSent(UserConfirmationMail::class, fn ($mail) => $mail->hasTo($unconfirmed->email)
+            && $mail->verificationUrl === "http://localhost:8080/ro/verify-email?token={$token}");
+        Mail::assertSentCount(1);
+    }
+
+    public function test_resending_says_so_when_the_mail_server_refuses(): void
+    {
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP down'));
+        $unconfirmed = $this->user('contestant');
+        $unconfirmed->forceFill(['email_verified_at' => null])->save();
+        $this->actingInAdmin($this->admin, $this->romania);
+
+        Livewire::test(ManageUsers::class)
+            ->callTableAction('resendConfirmation', $unconfirmed)
+            ->assertNotified('The email could not be sent');
     }
 
     public function test_organizers_see_users_but_cannot_manage_them(): void

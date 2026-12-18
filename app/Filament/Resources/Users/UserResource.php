@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users;
 
 use App\Filament\Actions\CsvExportBulkAction;
+use App\Filament\Actions\Users\ResendConfirmationEmailAction;
 use App\Filament\Actions\Users\ViewFrontEndAsUserAction;
 use App\Filament\Concerns\ScopedByTeamScopes;
 use App\Filament\Resources\Users\Pages\ManageUsers;
@@ -155,6 +156,7 @@ class UserResource extends Resource
             ])
             ->recordActions([
                 ViewFrontEndAsUserAction::make(),
+                ResendConfirmationEmailAction::make(),
                 EditAction::make()->using(function (User $record, array $data) {
                     $record->forceFill($data)->save();
 
