@@ -169,7 +169,8 @@ class UserApiController extends Controller
             'last_name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|same:confirm_password',
-            'recaptcha' => 'required|string',
+            // Not checked while reCAPTCHA is off (see below); older front ends still send it
+            'recaptcha' => 'nullable|string',
             'confirm_password' => 'required|string|min:8',
             'team_slug' => 'required|exists:teams,link',
             'further_communications' => 'boolean',
@@ -209,9 +210,8 @@ class UserApiController extends Controller
         $user->teams()->attach($current_team->id);
 
         $user->current_team_id = $current_team->id;
+        // The account stays inactive until the link in the confirmation email is opened
         $user->email_verification_token = Str::random(32);
-        // Auto-activate on registration (temporary, while mail delivery is unreliable)
-        $user->email_verified_at = now();
         $user->save();
 
         // Generate the verification URL
@@ -224,12 +224,9 @@ class UserApiController extends Controller
             report($e);
         }
 
-        // Generate an authentication token
-        $token = $user->createToken('auth_token')->plainTextToken;
-
+        // No login token: the user logs in after confirming the email, as login requires
         return response()->json([
             'user' => $user,
-            'token' => $token,
         ], 201);
     }
 
@@ -242,8 +239,8 @@ class UserApiController extends Controller
             return response()->json(['error' => 'Invalid verification token'], 400);
         }
 
-        // Accounts are already active on registration, so the link only confirms the
-        // address. Keep the token so the link stays valid if it is opened again.
+        // Opening the link activates the account. Keep the token so the link still
+        // works if it is opened again.
         if ($user->email_verified_at === null) {
             $user->email_verified_at = now();
             $user->save();

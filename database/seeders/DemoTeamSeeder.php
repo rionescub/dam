@@ -260,7 +260,7 @@ class DemoTeamSeeder extends Seeder
             'register_login_text' => 'Already have an account?',
             'register_success_message' => 'Your account has been created.',
             'register_error_message' => 'Your account could not be created.',
-            'register_account_created' => 'Your account has been created and is ready to use.',
+            'register_account_created' => 'Your account has been created. We have sent you an email: open the link in it to activate your account, then log in.',
             'register_already_registered_message' => 'This email address is already registered.',
             'register_congratulations_message' => 'You have successfully registered!',
             'register_verification_email_sent' => 'The passwords do not match.',

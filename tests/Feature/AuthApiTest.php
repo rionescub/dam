@@ -97,7 +97,7 @@ class AuthApiTest extends TestCase
             'recaptcha' => 'token',
             'team_slug' => 'ro',
             'site_url' => 'https://danubeartmaster.eu/ro',
-        ])->assertCreated()->assertJsonStructure(['user', 'token']);
+        ])->assertCreated()->assertJsonStructure(['user'])->assertJsonMissingPath('token');
 
         $user = User::where('email', 'ion@example.com')->firstOrFail();
         $this->assertSame('contestant', $user->role);
@@ -105,6 +105,26 @@ class AuthApiTest extends TestCase
         $this->assertTrue($user->teams()->whereKey($this->romania->id)->exists());
         Mail::assertSent(UserConfirmationMail::class, fn ($mail) => $mail->hasTo('ion@example.com')
             && str_contains($mail->verificationUrl, $user->email_verification_token));
+    }
+
+    public function test_a_new_account_needs_no_recaptcha_token_and_logs_in_only_after_confirming_the_email(): void
+    {
+        $this->postJson('/api/register', [
+            'first_name' => 'Maria',
+            'last_name' => 'Pop',
+            'email' => 'maria@example.com',
+            'password' => 'secret-pass',
+            'confirm_password' => 'secret-pass',
+            'team_slug' => 'ro',
+            'site_url' => 'https://danubeartmaster.eu/ro',
+        ])->assertCreated();
+
+        $user = User::where('email', 'maria@example.com')->firstOrFail();
+        $this->assertNull($user->email_verified_at);
+        $this->login(['email' => 'maria@example.com'])->assertUnauthorized();
+
+        $this->postJson('/api/verify-email', ['token' => $user->email_verification_token])->assertOk();
+        $this->login(['email' => 'maria@example.com'])->assertOk();
     }
 
     public function test_register_validates_its_input(): void
