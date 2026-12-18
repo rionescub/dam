@@ -69,16 +69,36 @@ class WorkApiController extends Controller
             ->where('view_on_front', 1)
             ->get();
 
-        // Group works on the front by the contest year (start_date), not the
-        // participant-entered "Year (or Class)" field on work details.
-        $works->each(function ($work) {
-            $work->year = $work->contest?->start_date?->year;
-            if ($work->details) {
-                $work->details->year = $work->year;
-            }
-        });
+        // Public page: only what the results show. Contact and school details
+        // (participants are children), the account and the scores stay out.
+        // Grouped by the contest year (start_date), not the participant-entered
+        // "Year (or Class)" field on work details.
+        return response()->json($works->map(function (Work $work) {
+            $year = $work->contest?->start_date?->year;
 
-        return response()->json($works);
+            return [
+                'id' => $work->id,
+                'name' => $work->name,
+                'title_en' => $work->title_en,
+                'description' => $work->description,
+                'description_en' => $work->description_en,
+                'file_path' => $work->file_path,
+                'thumbnail_path' => $work->thumbnail_path,
+                'video_url' => $work->video_url,
+                'contest_id' => $work->contest_id,
+                'rank' => $work->rank,
+                'award_rank' => $work->award_rank,
+                'year' => $year,
+                'details' => $work->details ? [
+                    'full_name' => $work->details->full_name,
+                    'country' => $work->details->country,
+                    'age_group' => $work->details->age_group,
+                    'type' => $work->details->type,
+                    'year' => $year,
+                ] : null,
+                'contest' => $work->contest ? ['id' => $work->contest->id, 'name' => $work->contest->name] : null,
+            ];
+        })->values());
     }
 
     /**
@@ -271,9 +291,12 @@ class WorkApiController extends Controller
 
         $work = Work::where('user_id', $user->id)->findOrFail($id);
 
-        // Ensure only the owner or judge can edit
-        if ($work->user_id !== $user->id && $user->role !== 'judge') {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        // Only while the contest takes submissions: after that judges score,
+        // and winners' works are copied on, as they were sent
+        $contest = Contest::withoutGlobalScopes()->find($work->contest_id);
+
+        if (! $contest?->isSubmissionOpen()) {
+            return response()->json(['message' => 'Works can only be changed until the contest end date.'], 403);
         }
 
         $work->name = $request->title;

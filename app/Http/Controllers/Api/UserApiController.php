@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -34,7 +35,18 @@ class UserApiController extends Controller
             return response()->json(['error' => 'Team not found'], 404);
         }
 
+        // Password guessing: 5 wrong passwords a minute per account and address
+        $attempts = 'api-login:'.mb_strtolower($credentials['email']).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($attempts, 5)) {
+            return response()->json([
+                'error' => 'Too many attempts. Try again in '.RateLimiter::availableIn($attempts).' seconds.',
+            ], 429);
+        }
+
         if (! Auth::attempt($credentials)) {
+            RateLimiter::hit($attempts, 60);
+
             $errorMessage = DB::table('nova_settings')
                 ->where('team_id', $team->id)
                 ->where('key', 'login_wrong_credentials_message')
@@ -60,6 +72,8 @@ class UserApiController extends Controller
 
             return response()->json(['error' => $errorMessage], 401);
         }
+
+        RateLimiter::clear($attempts);
 
         $user = Auth::user();
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -136,6 +150,15 @@ class UserApiController extends Controller
 
         if ($validator->fails()) {
             return response()->json(['error' => $validator->errors()], 422);
+        }
+
+        // A new email or password needs the current password: a token alone
+        // (a shared or stolen device) must not be enough to take the account
+        $changesEmail = $request->filled('email') && strcasecmp($request->email, $user->email) !== 0;
+
+        if (($changesEmail || $request->filled('password'))
+            && ! Hash::check((string) $request->input('current_password'), $user->password)) {
+            return response()->json(['error' => ['current_password' => ['The current password is not correct.']]], 422);
         }
 
         // Update the user fields
@@ -233,6 +256,9 @@ class UserApiController extends Controller
     // Verify user email
     public function verifyEmail(Request $request)
     {
+        // Without a token the lookup below would match accounts that have none
+        $request->validate(['token' => 'required|string|max:255']);
+
         $user = User::where('email_verification_token', $request->token)->first();
 
         if (! $user) {
@@ -265,27 +291,32 @@ class UserApiController extends Controller
     // Send reset link email
     public function sendResetLinkEmail(Request $request)
     {
-        // Validate the email
         $request->validate([
-            'email' => 'required|email|exists:users,email',
+            'email' => 'required|email',
         ]);
-        // Find the user
+
+        // The same answer whether or not there is an account, so the form can't
+        // be used to find out who has one
+        $sent = response()->json(['message' => 'If an account uses this email, a reset link has been sent to it.'], 200);
+
         $user = User::where('email', $request->email)->first();
-        $team_id = $user->current_team_id;
-        $team_slug = Team::where('id', $team_id)->first()->link;
-        // Generate the password reset token
+        $team_slug = $user ? Team::where('id', $user->current_team_id)->value('link') : null;
+
+        // One email a minute per account (auth.passwords.users.throttle)
+        if (! $user || ! $team_slug || Password::broker()->getRepository()->recentlyCreatedToken($user)) {
+            return $sent;
+        }
+
         $token = Password::createToken($user);
 
-        // Create the reset URL
         // Always the real front end: taking Origin/Referer from the request let anyone
         // have a valid reset token emailed in a link to their own site.
         $resetUrl = rtrim(config('app.frontend_url'), '/')."/{$team_slug}/reset-password?"
             .http_build_query(['token' => $token, 'email' => $user->email], '', '&', PHP_QUERY_RFC3986);
 
-        // Send the reset email
         Mail::to($user->email)->send(new PasswordResetMail($user, $resetUrl));
 
-        return response()->json(['message' => 'Password reset link sent successfully.'], 200);
+        return $sent;
     }
 
     // Handle password reset submission
