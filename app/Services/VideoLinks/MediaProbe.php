@@ -20,6 +20,11 @@ class MediaProbe
             config('services.video.ffprobe', 'ffprobe'),
             '-v', 'error',
             '-rw_timeout', '15000000', // 15 s, in microseconds
+            // Read only over the web, and only video files: a playlist (HLS)
+            // or another protocol could send ffprobe to internal addresses
+            // or local files
+            '-protocol_whitelist', 'https,tls,tcp',
+            '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts,flv,asf,ogg',
             '-show_entries', 'format=duration:stream=codec_type',
             '-of', 'json',
             $url,

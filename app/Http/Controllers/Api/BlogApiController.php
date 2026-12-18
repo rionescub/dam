@@ -31,7 +31,7 @@ class BlogApiController extends Controller
         $perPage = $request->get('per_page', 10);
 
         // Fetch blogs associated with the team
-        $blogs = Blog::with('user')
+        $blogs = Blog::with('user:id,first_name,last_name')
             ->where('team_id', $team->id)
             ->paginate($perPage);
 
@@ -57,7 +57,7 @@ class BlogApiController extends Controller
         }
 
         // Find the blog post within the team
-        $blog = Blog::with('user')
+        $blog = Blog::with('user:id,first_name,last_name')
             ->where('team_id', $team->id)
             ->findOrFail($id);
 

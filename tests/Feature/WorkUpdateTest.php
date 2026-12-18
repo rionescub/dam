@@ -29,7 +29,14 @@ class WorkUpdateTest extends TestCase
 
         $this->owner = User::factory()->create(['current_team_id' => $team->id]);
 
-        $contest = Contest::factory()->create(['team_id' => $team->id]);
+        // Works can be changed while the contest takes submissions
+        $contest = Contest::factory()->create([
+            'team_id' => $team->id,
+            'start_date' => now()->subWeek(),
+            'end_date' => now()->addWeek(),
+            'jury_date' => now()->addWeeks(2),
+            'ceremony_date' => now()->addWeeks(3),
+        ]);
 
         $this->work = Work::factory()->create([
             'contest_id' => $contest->id,

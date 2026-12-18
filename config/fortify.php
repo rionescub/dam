@@ -144,7 +144,8 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // No self sign-up here: participants register through /api/register,
+        // which confirms the email first; staff accounts are made in the admin.
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::updateProfileInformation(),

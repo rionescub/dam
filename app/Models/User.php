@@ -44,6 +44,11 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     protected $hidden = [
         'password',
         'remember_token',
+        // Proves the email address: sent only in the confirmation email
+        'email_verification_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'auth_token',
     ];
 
     /**

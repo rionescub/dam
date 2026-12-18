@@ -39,6 +39,8 @@ class UserProfileUpdateTest extends TestCase
                 'last_name' => 'Pop',
                 'password' => 'new-password-1',
                 'password_confirmation' => 'new-password-1',
+                // A new password needs the current one (SecuritySweepTest)
+                'current_password' => 'password',
             ])
             ->assertOk();
 
