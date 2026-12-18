@@ -169,7 +169,8 @@ class UserApiController extends Controller
             'last_name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|same:confirm_password',
-            'recaptcha' => 'required|string',
+            // Not checked while reCAPTCHA is off (see below); older front ends still send it
+            'recaptcha' => 'nullable|string',
             'confirm_password' => 'required|string|min:8',
             'team_slug' => 'required|exists:teams,link',
             'further_communications' => 'boolean',

@@ -107,6 +107,21 @@ class AuthApiTest extends TestCase
             && str_contains($mail->verificationUrl, $user->email_verification_token));
     }
 
+    public function test_register_needs_no_recaptcha_token_and_activates_the_account(): void
+    {
+        $this->postJson('/api/register', [
+            'first_name' => 'Maria',
+            'last_name' => 'Pop',
+            'email' => 'maria@example.com',
+            'password' => 'secret-pass',
+            'confirm_password' => 'secret-pass',
+            'team_slug' => 'ro',
+            'site_url' => 'https://danubeartmaster.eu/ro',
+        ])->assertCreated();
+
+        $this->assertNotNull(User::where('email', 'maria@example.com')->firstOrFail()->email_verified_at);
+    }
+
     public function test_register_validates_its_input(): void
     {
         $this->postJson('/api/register', [
