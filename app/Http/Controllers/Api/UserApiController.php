@@ -214,8 +214,8 @@ class UserApiController extends Controller
         $user->email_verification_token = Str::random(32);
         $user->save();
 
-        // Generate the verification URL
-        $verificationUrl = url($request->site_url.'/verify-email?token='.$user->email_verification_token);
+        // The front end still sends site_url; the link ignores it (see emailVerificationUrl)
+        $verificationUrl = $user->emailVerificationUrl();
 
         // Send the confirmation email; don't fail registration if mail delivery fails
         try {

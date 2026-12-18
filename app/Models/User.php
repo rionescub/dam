@@ -93,6 +93,18 @@ class User extends Authenticatable
         return $this->belongsTo(Team::class, 'current_team_id');
     }
 
+    /**
+     * The link in the confirmation email. Always the real front end
+     * (FRONTEND_URL): a site named by the request would receive the token.
+     */
+    public function emailVerificationUrl(): string
+    {
+        $link = $this->currentTeam?->link ?? 'en';
+
+        return rtrim(config('app.frontend_url'), '/')."/{$link}/verify-email?"
+            .http_build_query(['token' => $this->email_verification_token], '', '&', PHP_QUERY_RFC3986);
+    }
+
     public function is_super_admin()
     {
         return $this->role == 'superadmin';
