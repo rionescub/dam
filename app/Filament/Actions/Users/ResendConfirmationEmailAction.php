@@ -43,12 +43,8 @@ class ResendConfirmationEmailAction extends Action
                     $record->forceFill(['email_verification_token' => Str::random(32)])->save();
                 }
 
-                // Always the real front end, like the password reset link
-                $link = $record->currentTeam?->link ?? 'en';
-                $url = rtrim(config('app.frontend_url'), '/')."/{$link}/verify-email?token={$record->email_verification_token}";
-
                 try {
-                    Mail::to($record->email)->send(new UserConfirmationMail($record, $url));
+                    Mail::to($record->email)->send(new UserConfirmationMail($record, $record->emailVerificationUrl()));
                 } catch (\Throwable $e) {
                     report($e);
                     Notification::make()

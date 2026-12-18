@@ -127,6 +127,25 @@ class AuthApiTest extends TestCase
         $this->login(['email' => 'maria@example.com'])->assertOk();
     }
 
+    public function test_the_confirmation_link_always_points_to_the_real_site(): void
+    {
+        config(['app.frontend_url' => 'https://danubeartmaster.eu']);
+
+        // site_url comes from the browser: a link to another site would hand it the token
+        $this->postJson('/api/register', [
+            'first_name' => 'Maria',
+            'last_name' => 'Pop',
+            'email' => 'maria@example.com',
+            'password' => 'secret-pass',
+            'confirm_password' => 'secret-pass',
+            'team_slug' => 'ro',
+            'site_url' => 'https://evil.example',
+        ])->assertCreated();
+
+        $token = User::where('email', 'maria@example.com')->value('email_verification_token');
+        Mail::assertSent(UserConfirmationMail::class, fn ($mail) => $mail->verificationUrl === "https://danubeartmaster.eu/ro/verify-email?token={$token}");
+    }
+
     public function test_register_validates_its_input(): void
     {
         $this->postJson('/api/register', [
